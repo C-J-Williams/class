@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Same Sum</title>
+<meta name="description" content="Same Sum: place nine dice rolls in a 3 × 3 grid, then add up every row, column and diagonal. Totals that appear more than once score.">
+<link rel="stylesheet" href="../assets/fonts/fonts.css">
+<link rel="stylesheet" href="../assets/kit.css">
+<style>
+/* VOICE: warm puzzle game. IDEA: each player's 3 × 3 square drawn on orange card, with sums written around the edge.
+   PICTURE: the players' grids, the totals of every line ringed when they match. */
+:root{--bg:light-dark(#ffe9cc,#2a1a08);--acc:#e86a00;--acc2:#ffd23f}
+.stage{display:flex;align-items:center;gap:16px;flex-wrap:wrap;margin-bottom:12px}
+.stage .die{width:104px;height:104px;font-size:50px;cursor:pointer}
+.boards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));gap:14px}
+.pb{border:3px solid var(--edge);border-radius:18px;background:var(--card);padding:12px}
+.pb h3{margin:0 0 8px;font-size:22px;display:flex;justify-content:space-between;align-items:center}
+.pb h3 small{font:800 14px Nunito,sans-serif;color:var(--muted)}
+.g{display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) 46px;grid-template-rows:46px repeat(3,auto) 46px;gap:6px;align-items:center;justify-items:center}
+.c{width:100%;aspect-ratio:1;border:3px solid var(--edge);border-radius:12px;background:#fff;color:#141414;font:700 clamp(28px,3.4vw,44px)/1 Fredoka,sans-serif;padding:0}
+.go .c:empty{background:#fff6b0;cursor:pointer}
+.s{font:600 18px Fredoka,sans-serif;color:var(--muted);width:40px;height:40px;display:grid;place-items:center;border-radius:50%}
+.s.hit{border:3px solid #e3121b;color:#e3121b}
+.score{font:700 22px Fredoka,sans-serif;margin-top:8px;text-align:right}
+textarea{width:100%;min-height:96px;border:3px solid var(--edge);border-radius:12px;padding:8px;background:var(--card)}
+</style>
+</head>
+<body>
+<header class="top"><a class="home" href="../index.html">← All activities</a><h1>Same Sum</h1></header>
+<div class="wrap layout">
+  <main class="box">
+    <div class="stage"><button class="die" id="die" aria-label="Roll the die">?</button><div><div class="turn" id="rollLab"></div><p class="hint" id="hint" style="margin:4px 0 0"></p></div></div>
+    <div class="boards" id="boards"></div>
+    <div class="btns" style="margin-top:12px"><button class="btn main" id="roll">Roll</button><button class="btn" id="undo">Undo</button></div>
+  </main>
+  <aside class="side">
+    <div class="win" id="win" hidden></div>
+    <section class="box"><h2>Settings</h2>
+      <span class="lab">Players (one per line)</span>
+      <textarea id="names">Player 1
+Player 2</textarea>
+      <span class="lab">Die</span><div class="seg" id="dSeg"><button data-d="6">1–6</button><button data-d="9">1–9</button></div>
+      <button class="btn main" id="newGame" style="margin-top:12px;width:100%">New game</button>
+    </section>
+  </aside>
+</div>
+<div class="wrap rules"><details><summary>How to play</summary>
+<ol><li>The leader rolls the die and calls out the number.</li><li>Each player writes the number in one of the squares on their board. Once a number has been placed, it may not be changed.</li><li>Repeat eight more times, until each player has a number in every square.</li><li>Each player then works out the sum of each row, each column and the two diagonals.</li><li>Each player circles the totals that appear more than once.</li><li>The player’s score is the sum of these circled totals, for example 12 + 12 + 8 + 8 + 8 = 48.</li><li>The winner is the player with the highest total.</li></ol>
+</details></div>
+<script src="../assets/kit.js"></script>
+<script>
+{
+const {$,esc}=K;
+const LINES=[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+let P=[],n=0,cur=null,hist=[],rolling=false,dmax=K.store.get('sameD',6);
+function newGame(){const nm=$('names').value.split('\n').map(s=>s.trim()).filter(Boolean).slice(0,6);P=(nm.length?nm:['Player 1']).map(n=>({n,g:Array(9).fill(null)}));n=0;cur=null;hist=[];$('die').innerHTML='?';$('win').hidden=true;render()}
+const placed=()=>cur==null||P.every(p=>p.g.filter(x=>x!=null).length===n);
+const full=p=>p.g.every(x=>x!=null);
+function sums(p){return LINES.map(l=>l.reduce((a,i)=>a+p.g[i],0))}
+function scoreOf(p){const s=sums(p);return s.filter(v=>s.filter(x=>x===v).length>1).reduce((a,b)=>a+b,0)}
+function render(){
+  const end=P.every(full);
+  $('rollLab').textContent=end?'All nine numbers placed':cur==null?'Roll 1 of 9':placed()?`Roll ${n+1} of 9`:`Roll ${n} of 9: a ${cur}`;
+  $('hint').textContent=end?'Every row, column and diagonal is added up. Matching totals are circled.':cur!=null&&!placed()?'Each player taps a square to place the number.':'Roll the die.';
+  $('boards').innerHTML=P.map((p,j)=>{const go=cur!=null&&p.g.filter(x=>x!=null).length<n;const s=full(p)?sums(p):null;const hit=v=>s&&s.filter(x=>x===v).length>1;
+    const S=k=>s?`<div class="s${hit(s[k])?' hit':''}">${s[k]}</div>`:'<div class="s"></div>';
+    // layout: top row: diag(2,4,6) at col 4? keep: top-left empty, column sums along bottom, row sums at right, diagonals at corners
+    let h=`<div></div><div></div><div></div>${S(7)}`;
+    for(let r=0;r<3;r++){for(let c=0;c<3;c++){const i=r*3+c;h+=`<button class="c" data-p="${j}" data-i="${i}" aria-label="Row ${r+1} column ${c+1}">${p.g[i]??''}</button>`}h+=S(r)}
+    h+=`${S(3)}${S(4)}${S(5)}${S(6)}`;
+    return `<div class="pb${go?' go':''}"><h3>${esc(p.n)}<small>${go?'Place the '+cur:''}</small></h3><div class="g${go?' go':''}">${h}</div><div class="score">${full(p)?'Score: '+scoreOf(p):''}</div></div>`}).join('');
+  $('roll').disabled=rolling||!placed()||end;$('die').disabled=$('roll').disabled;$('undo').disabled=!hist.length||hist.at(-1)[2]!==n;
+  document.querySelectorAll('[data-d]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.d===dmax));
+  if(end){const best=Math.max(...P.map(scoreOf));const w=P.filter(p=>scoreOf(p)===best);$('win').hidden=false;$('win').textContent=P.length>1?`${w.map(p=>p.n).join(' and ')} win${w.length>1?'':'s'} with ${best}!`:`Your score is ${best}.`}
+}
+function roll(){if($('roll').disabled)return;rolling=true;render();K.roll([$('die')],[K.range(1,dmax)],['num'],([v])=>{rolling=false;cur=v;n++;render()})}
+$('boards').addEventListener('click',e=>{const b=e.target.closest('.c');if(!b||cur==null)return;const p=P[+b.dataset.p],i=+b.dataset.i;if(p.g[i]!=null||p.g.filter(x=>x!=null).length>=n)return;hist.push([+b.dataset.p,i,n]);p.g[i]=cur;render()});
+$('undo').addEventListener('click',()=>{const h=hist.at(-1);if(!h||h[2]!==n)return;hist.pop();P[h[0]].g[h[1]]=null;$('win').hidden=true;render()});
+$('roll').addEventListener('click',roll);$('die').addEventListener('click',roll);
+$('newGame').addEventListener('click',newGame);
+$('dSeg').addEventListener('click',e=>{const b=e.target.closest('[data-d]');if(b){dmax=+b.dataset.d;K.store.set('sameD',dmax);render()}});
+newGame();
+}
+</script>
+</body>
+</html>

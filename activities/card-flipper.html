@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Card Flipper</title>
+<meta name="description" content="Flip Ace to 6 playing cards on a felt table, and play Race to the Goal: take turns flipping cards and adding their value to a running total.">
+<link rel="stylesheet" href="../assets/fonts/fonts.css">
+<style>
+/* VOICE: a card table in the classroom; calm green felt, crisp white cards.
+   IDEA: a games-night card table with a wooden rim and four tidy rows of cards.
+   PICTURE: the felt table filling the screen, 24 cards Ace–6 in suit rows.
+   COLOUR and TYPE: felt green, walnut rim, card white/red/black, brass accent; Fredoka + Nunito.
+   LAYOUT: slim title bar, table left, control panel right; panel drops below on narrow screens. */
+:root{color-scheme:light dark;--bg:light-dark(#efe6d6,#17130e);--ink:light-dark(#1c1a17,#f3ece0);--card:light-dark(#fffdf8,#26201a);--muted:light-dark(#62584b,#c4b6a0);--felt:#1f7a3e;--felt2:#155f2f;--wood:#7a4a26;--brass:#e5b43c;--edge:#141414}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:Fredoka,Nunito,sans-serif}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer}
+button:focus-visible,input:focus-visible{outline:3px solid var(--brass);outline-offset:3px}
+.home{display:inline-flex;align-items:center;gap:6px;font-weight:800;color:inherit;text-decoration:none;padding:8px 14px;border-radius:999px;border:3px solid currentColor;min-height:44px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="s-hearts" viewBox="0 0 100 100"><path d="M50 92C20 66 4 51 4 32 4 15 17 5 31 5c9 0 15 5 19 12 4-7 10-12 19-12 14 0 27 10 27 27 0 19-16 34-46 60Z"/></symbol>
+    <symbol id="s-diamonds" viewBox="0 0 100 100"><path d="M50 3 88 50 50 97 12 50Z"/></symbol>
+    <symbol id="s-spades" viewBox="0 0 100 100"><path d="M50 4C79 30 95 44 95 62c0 15-12 25-25 25-8 0-14-3-17-9 1 9 5 15 13 19H34c8-4 12-10 13-19-3 6-9 9-17 9-13 0-25-10-25-25C5 44 21 30 50 4Z"/></symbol>
+    <symbol id="s-clubs" viewBox="0 0 100 100"><circle cx="50" cy="27" r="21"/><circle cx="27" cy="58" r="21"/><circle cx="73" cy="58" r="21"/><path d="M45 50c0 22-4 36-12 47h34c-8-11-12-25-12-47Z"/></symbol>
+    <linearGradient id="paper" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#f2eee3"/></linearGradient>
+    <linearGradient id="inkR" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e8333a"/><stop offset="1" stop-color="#a80f15"/></linearGradient>
+    <linearGradient id="inkK" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#454545"/><stop offset="1" stop-color="#0b0b0b"/></linearGradient>
+    <pattern id="patB" width="12" height="12" patternUnits="userSpaceOnUse"><rect width="12" height="12" fill="#1f2d7a"/><path d="M6 0 12 6 6 12 0 6Z" fill="none" stroke="#9fb0ff" stroke-width="1"/><circle cx="6" cy="6" r="1.6" fill="#e5b43c"/><circle cx="0" cy="0" r="1" fill="#9fb0ff"/><circle cx="12" cy="12" r="1" fill="#9fb0ff"/></pattern>
+    <pattern id="patR" width="12" height="12" patternUnits="userSpaceOnUse"><rect width="12" height="12" fill="#8f1420"/><path d="M6 0 12 6 6 12 0 6Z" fill="none" stroke="#ffb3b8" stroke-width="1"/><circle cx="6" cy="6" r="1.6" fill="#e5b43c"/><circle cx="0" cy="0" r="1" fill="#ffb3b8"/><circle cx="12" cy="12" r="1" fill="#ffb3b8"/></pattern>
+    <symbol id="backB" viewBox="0 0 120 180"><rect x="1" y="1" width="118" height="178" rx="10" fill="url(#paper)" stroke="#b9b2a3" stroke-width="1.5"/><rect x="8" y="8" width="104" height="164" rx="6" fill="url(#patB)"/><rect x="8" y="8" width="104" height="164" rx="6" fill="none" stroke="#1f2d7a" stroke-width="3"/><rect x="12" y="12" width="96" height="156" rx="4" fill="none" stroke="#9fb0ff" stroke-width="1"/><ellipse cx="60" cy="90" rx="26" ry="34" fill="#1f2d7a" stroke="#e5b43c" stroke-width="2.5"/><ellipse cx="60" cy="90" rx="20" ry="27" fill="none" stroke="#9fb0ff" stroke-width="1"/><path d="M60 68 72 90 60 112 48 90Z" fill="#e5b43c"/><path d="M60 78 66 90 60 102 54 90Z" fill="#1f2d7a"/><circle cx="60" cy="58" r="2.5" fill="#e5b43c"/><circle cx="60" cy="122" r="2.5" fill="#e5b43c"/></symbol>
+    <symbol id="backR" viewBox="0 0 120 180"><rect x="1" y="1" width="118" height="178" rx="10" fill="url(#paper)" stroke="#b9b2a3" stroke-width="1.5"/><rect x="8" y="8" width="104" height="164" rx="6" fill="url(#patR)"/><rect x="8" y="8" width="104" height="164" rx="6" fill="none" stroke="#8f1420" stroke-width="3"/><rect x="12" y="12" width="96" height="156" rx="4" fill="none" stroke="#ffb3b8" stroke-width="1"/><ellipse cx="60" cy="90" rx="26" ry="34" fill="#8f1420" stroke="#e5b43c" stroke-width="2.5"/><ellipse cx="60" cy="90" rx="20" ry="27" fill="none" stroke="#ffb3b8" stroke-width="1"/><path d="M60 68 72 90 60 112 48 90Z" fill="#e5b43c"/><path d="M60 78 66 90 60 102 54 90Z" fill="#8f1420"/><circle cx="60" cy="58" r="2.5" fill="#e5b43c"/><circle cx="60" cy="122" r="2.5" fill="#e5b43c"/></symbol>
+  </defs>
+</svg>
+
+<style>
+header{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;padding:12px max(3vw,14px);max-width:1500px;margin:0 auto}
+header h1{margin:0;font-size:clamp(30px,4vw,44px);line-height:1.05}
+.sp{flex:1}
+</style>
+<header>
+  <a class="home" href="../index.html">← All activities</a>
+  <h1>Card Flipper</h1>
+  <div class="sp"></div>
+</header>
+
+<style>
+main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,300px);gap:18px;padding:0 max(3vw,14px) 24px;max-width:1500px;margin:0 auto;align-items:start}
+.table{background:radial-gradient(ellipse at 50% 40%,var(--felt),var(--felt2));border:14px solid var(--wood);border-radius:28px;box-shadow:inset 0 0 40px rgba(0,0,0,.45),0 8px 0 rgba(0,0,0,.25);padding:clamp(10px,2vw,22px);width:min(100%,calc((100vh - 110px)*1.02));margin:0 auto}
+.grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:clamp(6px,1.2vw,14px)}
+.c{position:relative;aspect-ratio:2/3;perspective:900px;border:0;background:none;padding:0;cursor:pointer}
+.c .in{position:absolute;inset:0;transform-style:preserve-3d;transition:transform .45s cubic-bezier(.3,.7,.3,1)}
+.c.down .in{transform:rotateY(180deg)}
+.c svg{position:absolute;inset:0;width:100%;height:100%;backface-visibility:hidden;-webkit-backface-visibility:hidden;filter:drop-shadow(2px 4px 4px rgba(0,0,0,.45))}
+.c svg.b{transform:rotateY(180deg)}
+.c.used.up svg.f{opacity:.82}
+.c.last svg{filter:drop-shadow(0 0 0 #000) drop-shadow(0 0 7px var(--brass))}
+.seg{display:flex;flex-wrap:wrap;gap:4px;background:light-dark(#efe7d8,#3a3027);border-radius:14px;padding:4px;margin:8px 0}
+.seg button{flex:1;border:0;border-radius:10px;padding:6px 10px;min-height:42px;background:transparent;font-weight:800;line-height:1.2}
+.seg button[aria-pressed=true]{background:var(--edge);color:#fff}
+.seg button small{display:block;font-weight:600;font-size:12px;opacity:.85}
+.c:focus-visible{outline:4px solid var(--brass);outline-offset:3px;border-radius:10px}
+</style>
+<main>
+  <section class="table" aria-label="Card table"><div class="grid" id="grid"></div></section>
+
+<style>
+.panel{display:grid;gap:14px}
+.box{background:var(--card);border:3px solid var(--edge);border-radius:20px;padding:14px}
+.box h2{margin:0 0 8px;font-size:20px}
+.btn{border:0;border-radius:14px;padding:10px 14px;min-height:46px;font-weight:800;background:light-dark(#efe7d8,#3a3027);box-shadow:0 4px 0 light-dark(#c9bca5,#120e0a)}
+.btn.main{background:var(--brass);color:#2a1d00;box-shadow:0 4px 0 #9b7413}
+.btn:disabled{opacity:.45;cursor:default}
+.btns{display:flex;flex-wrap:wrap;gap:8px}
+.btns .btn{flex:1 1 auto}
+.goal{display:flex;align-items:center;gap:8px;margin:6px 0 10px}
+.goal input{width:88px;font:700 26px Fredoka,sans-serif;text-align:center;border:3px solid var(--edge);border-radius:12px;padding:4px;background:var(--card)}
+.goal .btn{min-width:46px;padding:6px}
+.status{font:600 20px/1.3 Fredoka,sans-serif;margin:4px 0}
+.total{font:700 44px/1 Fredoka,sans-serif;text-align:center;margin:6px 0;letter-spacing:.02em}
+.log{font-size:15px;color:var(--muted);max-height:9em;overflow:auto;margin:6px 0 0;padding-left:1.2em}
+.sw{display:flex;align-items:center;gap:8px;font-weight:700;cursor:pointer}
+.sw input{width:22px;height:22px;accent-color:var(--felt)}
+.win{background:var(--brass);color:#2a1d00;border-radius:14px;padding:10px;font:700 22px/1.2 Fredoka,sans-serif;text-align:center}
+@media(max-width:900px){main{grid-template-columns:minmax(0,1fr)}.table{width:100%}}
+</style>
+  <aside class="panel">
+    <section class="box">
+      <h2>Table</h2>
+      <div class="btns">
+        <button class="btn" id="allFaces">All faces up</button>
+        <button class="btn" id="allBacks">All backs up</button>
+        <button class="btn" id="swap">Swap all</button>
+        <button class="btn" id="shuffle">Shuffle</button>
+        <button class="btn" id="tidy">Sort by suit</button>
+      </div>
+      <span style="display:block;font-weight:800;font-size:14px;color:var(--muted);margin:10px 0 4px">Card backs</span><div class="seg" id="backSeg" role="group" aria-label="Card back colour"><button data-b="B">Blue</button><button data-b="R">Red</button></div>
+      <label class="sw" style="margin-top:10px"><input type="checkbox" id="sound" checked> Flip sound</label>
+    </section>
+
+    <section class="box" aria-live="polite">
+      <h2>Race to the goal</h2>
+      <div id="setup">
+        <p style="margin:0;font-size:15px;color:var(--muted)">Two players. Pick a goal up to 84, then take turns choosing a card and calling the new total.</p>
+        <div class="seg" role="group" aria-label="How the cards start"><button data-m="up" aria-pressed="true">Faces up<small>card turns over when taken</small></button><button data-m="down" aria-pressed="false">Faces down<small>card turns up when taken</small></button></div>
+        <div class="goal"><button class="btn" id="gm" aria-label="Lower goal">−</button><input id="goal" type="number" min="1" max="84" value="30" aria-label="Goal number"><button class="btn" id="gp" aria-label="Raise goal">+</button><button class="btn" id="gr">Random</button></div>
+        <button class="btn main" id="start" style="width:100%">Start game</button>
+      </div>
+      <div id="play" hidden>
+        <div class="win" id="win" hidden></div>
+        <div class="status" id="status"></div>
+        <div class="total" id="total">?</div>
+        <div class="btns">
+          <button class="btn" id="reveal">Show total</button>
+          <button class="btn" id="undo">Undo</button>
+          <button class="btn" id="stop">End game</button>
+        </div>
+        <ol class="log" id="log" hidden></ol>
+      </div>
+    </section>
+
+    <details class="box">
+      <summary style="font:600 20px Fredoka,sans-serif;cursor:pointer">Instructions</summary>
+      <p>You need two players. The game is to reach the goal number first.</p>
+      <p>Choose a number up to 84. This is the goal. Players take turns to tap a card to take it. With <b>Faces up</b>, students can count on from the number on the card, then it turns over. With <b>Faces down</b>, the card turns up when taken. They say the running total, adding the card’s value on. For example, player one flips 6 and calls “6”; player two flips 5, adds it to the last total and calls “11”.</p>
+      <p>Play continues until the goal is reached or there are no more moves. The winner is the player who reaches the goal number, or the last player to add successfully without going over the goal.</p>
+      <p style="color:var(--muted);font-size:15px">Aces are worth 1. With the cards in suit rows, students can plan which value to take next, even face down.</p>
+    </details>
+  </aside>
+</main>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const SUITS=['clubs','diamonds','hearts','spades'],RANKS=['A','2','3','4','5','6'];
+const RED={hearts:1,diamonds:1};
+const PIPS={1:[[60,90]],2:[[60,44],[60,136]],3:[[60,44],[60,90],[60,136]],4:[[39,46],[81,46],[39,134],[81,134]],5:[[39,46],[81,46],[60,90],[39,134],[81,134]],6:[[39,46],[81,46],[39,90],[81,90],[39,134],[81,134]]};
+let cards=[],order=[],game=null,snd=null,backCol=K_get('cardBack','B');
+function K_get(k,d){try{return localStorage.getItem(k)||d}catch(e){return d}}
+
+function face(s,r){
+  const v=r==='A'?1:+r,red=RED[s],ink=red?'url(#inkR)':'url(#inkK)',flat=red?'#c8161d':'#141414';
+  const pip=(x,y,z,flip)=>`<use href="#s-${s}" x="${x-z/2}" y="${y-z/2}" width="${z}" height="${z}"${flip?` transform="rotate(180 ${x} ${y})"`:''}/>`;
+  let mid;
+  if(v===1){mid=`<circle cx="60" cy="90" r="38" fill="none" stroke="${flat}" stroke-width="1.2" opacity=".55"/><circle cx="60" cy="90" r="33" fill="none" stroke="${flat}" stroke-width=".8" opacity=".35"/>${[0,90,180,270].map(a=>`<circle cx="${60+38*Math.sin(a*Math.PI/180)}" cy="${90-38*Math.cos(a*Math.PI/180)}" r="2.6" fill="${flat}"/>`).join('')}${pip(60,90,52)}<use href="#s-${s}" x="${60-17}" y="${90-17}" width="34" height="34" fill="none" stroke="#fff" stroke-width="4" opacity=".4"/>`}
+  else mid=PIPS[v].map(([x,y])=>pip(x,y,v<=3?32:30,y>100)).join('');
+  const corner=`<text x="14" y="27" font-family="Georgia,'Times New Roman',serif" font-weight="700" font-size="${r==='A'?23:24}" text-anchor="middle" fill="${flat}">${r}</text><use href="#s-${s}" x="7" y="32" width="14" height="14"/>`;
+  return `<svg class="f" viewBox="0 0 120 180" aria-hidden="true"><rect x="1" y="1" width="118" height="178" rx="10" fill="url(#paper)" stroke="#b9b2a3" stroke-width="1.5"/><rect x="4" y="4" width="112" height="172" rx="8" fill="none" stroke="#fff" stroke-width="2" opacity=".9"/><g fill="${ink}">${corner}<g transform="rotate(180 60 90)">${corner}</g>${mid}</g></svg>`;
+}
+function build(){
+  cards=[];SUITS.forEach(s=>RANKS.forEach(r=>cards.push({s,r,v:r==='A'?1:+r,down:false,used:false})));
+  order=cards.map((_,i)=>i);
+  $('grid').innerHTML=cards.map((c,i)=>`<button class="c" data-i="${i}" aria-label="${c.r==='A'?'Ace':c.r} of ${c.s}"><span class="in">${face(c.s,c.r)}<svg class="b" viewBox="0 0 120 180" aria-hidden="true"><use class="bk" href="#back${backCol}"/></svg></span></button>`).join('');
+  layout();
+}
+function layout(){const g=$('grid');order.forEach(i=>g.appendChild(g.querySelector(`[data-i="${i}"]`)));sync()}
+function sync(){
+  document.querySelectorAll('.c').forEach(el=>{const c=cards[+el.dataset.i];el.classList.toggle('down',c.down);el.classList.toggle('used',!!game&&c.used);el.classList.toggle('up',!!game&&game.mode==='down');el.classList.toggle('last',!!game&&game.hist.length&&game.hist.at(-1).i===+el.dataset.i);
+    el.setAttribute('aria-label',`${c.down?'Face-down card':(c.r==='A'?'Ace':c.r)+' of '+c.s}`)});
+}
+function play(){if(!$('sound').checked)return;try{if(!snd)snd=new Audio('../assets/sounds/flip.mp3');snd.currentTime=0;snd.play().catch(()=>{})}catch(e){}}
+function setAll(down){if(game)return;let ch=false;cards.forEach(c=>{if(c.down!==down){c.down=down;ch=true}});if(ch)play();sync()}
+
+/* ---------- race to the goal ---------- */
+function startGame(){
+  let g=Math.round(+$('goal').value);if(!(g>=1&&g<=84))g=30;$('goal').value=g;
+  cards.forEach(c=>{c.down=mode==='down';c.used=false});play();
+  game={mode,goal:g,total:0,turn:0,hist:[],shown:false,winner:null,note:''};
+  $('setup').hidden=true;$('play').hidden=false;renderGame();sync();
+}
+function remainingMin(){const r=cards.filter(c=>!c.used).map(c=>c.v);return r.length?Math.min(...r):Infinity}
+function gameFlip(i){
+  const c=cards[i];if(c.used||game.winner!=null)return;
+  c.down=!c.down;c.used=true;play();
+  const p=game.turn,t=game.total+c.v;
+  game.hist.push({i,p,v:c.v,before:game.total});
+  if(t>game.goal){game.total=t;game.winner=1-p;game.note=`Player ${p+1} went over ${game.goal}, so Player ${2-p} wins as the last to add without going over.`}
+  else{game.total=t;
+    if(t===game.goal){game.winner=p;game.note=`Player ${p+1} reached ${game.goal} exactly!`}
+    else if(remainingMin()>game.goal-t){game.winner=p;game.note=`No more moves are possible. Player ${p+1} was the last to add without going over.`}
+    else game.turn=1-p;}
+  renderGame();sync();
+}
+function undo(){
+  const h=game.hist.pop();if(!h)return;
+  const c=cards[h.i];c.down=game.mode==='down';c.used=false;game.total=h.before;game.turn=h.p;game.winner=null;game.note='';
+  renderGame();sync();
+}
+function renderGame(){
+  if(!game)return;
+  $('status').textContent=game.winner!=null?'Game over':`Goal ${game.goal} · Player ${game.turn+1}’s turn`;
+  $('total').textContent=game.shown||game.winner!=null?game.total:'?';
+  $('reveal').textContent=game.shown?'Hide total':'Show total';
+  $('win').hidden=game.winner==null;$('win').textContent=game.winner!=null?`Player ${game.winner+1} wins! ${game.note}`:'';
+  $('undo').disabled=!game.hist.length;
+  $('log').hidden=!(game.shown||game.winner!=null);
+  $('log').innerHTML=game.hist.map(h=>`<li>Player ${h.p+1} took ${h.v}: ${h.before} + ${h.v} = ${h.before+h.v}</li>`).join('');
+}
+function endGame(){game=null;cards.forEach(c=>c.used=false);$('setup').hidden=false;$('play').hidden=true;sync()}
+
+/* ---------- events ---------- */
+$('grid').addEventListener('click',e=>{const b=e.target.closest('.c');if(!b)return;const i=+b.dataset.i;
+  if(game)return gameFlip(i);cards[i].down=!cards[i].down;play();sync()});
+$('allFaces').addEventListener('click',()=>setAll(false));
+$('allBacks').addEventListener('click',()=>setAll(true));
+$('swap').addEventListener('click',()=>{if(game)return;cards.forEach(c=>c.down=!c.down);play();sync()});
+$('shuffle').addEventListener('click',()=>{if(game)return;for(let i=order.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[order[i],order[j]]=[order[j],order[i]]}layout()});
+$('tidy').addEventListener('click',()=>{if(game)return;order=cards.map((_,i)=>i);layout()});
+$('gm').addEventListener('click',()=>$('goal').value=Math.max(1,(+$('goal').value||30)-1));
+$('gp').addEventListener('click',()=>$('goal').value=Math.min(84,(+$('goal').value||30)+1));
+$('gr').addEventListener('click',()=>$('goal').value=20+Math.floor(Math.random()*61));
+$('start').addEventListener('click',startGame);
+let mode='up';try{if(localStorage.getItem('cardFlipperMode')==='down')mode='down'}catch(e){}
+function setMode(m){mode=m;document.querySelectorAll('[data-m]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===m));try{localStorage.setItem('cardFlipperMode',m)}catch(e){}}
+document.querySelectorAll('[data-m]').forEach(b=>b.addEventListener('click',()=>setMode(b.dataset.m)));setMode(mode);
+$('reveal').addEventListener('click',()=>{game.shown=!game.shown;renderGame()});
+$('undo').addEventListener('click',undo);
+$('stop').addEventListener('click',endGame);
+function setBack(b){backCol=b;try{localStorage.setItem('cardBack',b)}catch(e){}document.querySelectorAll('.bk').forEach(u=>u.setAttribute('href','#back'+b));document.querySelectorAll('[data-b]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.b===b))}
+$('backSeg').addEventListener('click',e=>{const x=e.target.closest('[data-b]');if(x)setBack(x.dataset.b)});
+build();setBack(backCol);
+}
+</script>
+</body>
+</html>

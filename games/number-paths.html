@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Addition Path games</title>
+<meta name="claude:search" content="A set of eight interactive maths race games for the classroom whiteboard: Addition Path 1 to 3, Action Path 1 and 2, and Double Action Path 1 and 2. Players roll dice, add up the total and move their counter to the next coloured square if the total is on it; first to FINISH wins. Looks like a bright snaking board-game path of coloured squares full of numbers.">
+<link rel="stylesheet" href="../assets/fonts/fonts.css">
+<style>
+/* VOICE: loud primary colours, big numbers, readable from the back of the room.
+   IDEA: the printed path game mat — coloured squares joined by fat arrows, counters on START.
+   PICTURE: the path board itself, with dice in a tray beside it.
+   COLOUR and TYPE: the original square colours on a crisp white mat; Comic Neue numbers, Fredoka titles.
+   LAYOUT: title and game picker, then board + tray side by side; tray stacks above the board on phones. */
+:root{color-scheme:light dark;--bg:light-dark(#fff4d6,#1b1410);--ink:light-dark(#1c1a17,#f6efe3);--mat:light-dark(#ffffff,#2a211b);--muted:light-dark(#5d554b,#c9bba8);--edge:light-dark(#1c1a17,#0b0806)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip}
+h1,h2,.f{font-family:Fredoka,Nunito,sans-serif}
+button{font:inherit;cursor:pointer;color:inherit}
+button:focus-visible,select:focus-visible{outline:3px solid #ff9900;outline-offset:3px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<a href="../index.html" style="display:inline-flex;align-items:center;gap:6px;margin:10px max(4vw,14px) 0;padding:6px 14px;min-height:40px;border-radius:999px;background:#fff;color:#141414;border:2px solid #141414;font:800 15px/1.6 Nunito,system-ui,sans-serif;text-decoration:none;position:relative;z-index:5">← All activities</a>
+
+
+<style>
+header{padding:16px max(4vw,14px) 8px;max-width:1400px;margin:0 auto}
+header{display:flex;align-items:center;gap:8px 18px}
+header h1{margin:0;font-size:clamp(28px,3.4vw,40px);line-height:1.05;color:#d40000;flex:none}
+.games{display:flex;flex-wrap:nowrap;overflow-x:auto;gap:8px;padding:4px 2px 6px;flex:1}
+.games button{flex:none}
+@media(max-width:700px){header{flex-wrap:wrap}.games{flex:1 1 100%}}
+.games button{border:3px solid var(--edge);border-radius:14px;padding:6px 12px;min-height:44px;background:var(--mat);font-weight:800;font-size:15px;text-align:left;line-height:1.2}
+.games button small{display:block;font-weight:600;color:var(--muted);font-size:13px}
+.games button[aria-pressed=true]{background:#ffe14d;color:#1c1a17}
+.games button[aria-pressed=true] small{color:#4a3f00}
+</style>
+<header>
+  <h1 id="title">Addition Path 1</h1>
+  <nav class="games" id="games" aria-label="Choose a game"></nav>
+</header>
+
+<style>
+main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,320px);gap:18px;padding:8px max(4vw,14px) 28px;max-width:1400px;margin:0 auto;align-items:start}
+.mat{background:var(--mat);border:4px solid var(--edge);border-radius:22px;padding:clamp(8px,2vw,18px)}
+.path{display:grid;grid-template-columns:minmax(0,1fr) clamp(18px,3.5vw,40px) minmax(0,1fr) clamp(18px,3.5vw,40px) minmax(0,1fr);grid-template-rows:auto clamp(18px,3.5vw,40px) auto clamp(18px,3.5vw,40px) auto;max-width:780px;margin:0 auto}
+.path{--u:2px}
+.sq{position:relative;aspect-ratio:1;align-self:start;border:3px solid var(--edge);display:flex;flex-wrap:wrap;align-content:center;justify-content:center;gap:0 calc(var(--u)*3);padding:calc(var(--u)*5) calc(var(--u)*4) calc(var(--u)*15);overflow:hidden;transition:box-shadow .2s,transform .2s}
+.sq.start{align-items:center;padding:calc(var(--u)*4)}
+.sq .lab{font:700 calc(var(--u)*15)/1 "Comic Neue",Fredoka,sans-serif;letter-spacing:.02em}
+.sq.fin .lab{width:100%;text-align:center;font-size:calc(var(--u)*11);margin-bottom:calc(var(--u)*1)}
+.n{border:0;background:none;padding:0 calc(var(--u)*1.5);border-radius:8px;font:700 calc(var(--u)*var(--fs,15))/1.12 "Comic Neue",Fredoka,sans-serif;color:inherit;min-width:0}
+.sq.target{box-shadow:0 0 0 6px #fff,0 0 0 11px #ff00aa;z-index:2;transform:scale(1.03)}
+.sq.target .n{cursor:pointer}
+.sq.target .n:hover{background:rgba(255,255,255,.45)}
+.n.hit{background:#fff;color:#000;box-shadow:0 0 0 3px #000}
+.n.miss{animation:shake .35s}
+@keyframes shake{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+.toks{position:absolute;left:calc(var(--u)*3);right:calc(var(--u)*3);bottom:calc(var(--u)*3);display:flex;gap:calc(var(--u)*3);justify-content:center}
+.tok{width:calc(var(--u)*11);height:calc(var(--u)*11);border-radius:50%;border:2px solid #000;box-shadow:0 2px 0 rgba(0,0,0,.35)}
+.sq.start .toks{position:static;flex-wrap:wrap;width:100%}
+.sq.start .tok{width:calc(var(--u)*17);height:calc(var(--u)*17)}
+.arr{display:grid;place-items:center}
+.arr svg{width:100%;height:100%;overflow:visible}
+.arr.d{height:calc(100% + 16px);margin:-8px 0}.arr.d svg{width:34%}
+@media(max-width:860px){main{grid-template-columns:minmax(0,1fr)}.games{flex-wrap:nowrap;overflow-x:auto;padding-bottom:6px}.games button{flex:none}}
+</style>
+<main>
+  <section class="mat" aria-label="Game board"><div class="path" id="path"></div></section>
+
+<style>
+.tray{display:grid;gap:14px}
+.card{background:var(--mat);border:4px solid var(--edge);border-radius:22px;padding:14px}
+.turn{display:flex;align-items:center;gap:10px;font:600 22px/1.2 Fredoka,sans-serif}
+.turn .tok{width:30px!important;height:30px!important;flex:none}
+.hint{margin:6px 0 0;color:var(--muted);font-weight:600;font-size:15px}
+.rollers{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;align-items:center;min-height:120px}
+.die{width:80px;height:80px;border-radius:20px;background:linear-gradient(145deg,#3aa0ff,#0b56c9);color:#fff;display:grid;place-items:center;font:700 40px/1 Fredoka,sans-serif;box-shadow:0 5px 0 #073a88,inset 0 3px 0 rgba(255,255,255,.35)}
+.die.op{font-family:Nunito,sans-serif;font-weight:800;background:linear-gradient(145deg,#ff7a59,#d43a12);box-shadow:0 5px 0 #8e2306,inset 0 3px 0 rgba(255,255,255,.35)}
+.die.rolling{animation:wob .12s linear infinite}
+@keyframes wob{50%{transform:rotate(9deg) scale(1.05)}}
+.pips{display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);width:66%;height:66%;gap:6%}
+.pips i{border-radius:50%;background:#fff;visibility:hidden}
+.pips i.on{visibility:visible}
+.die.green{background:linear-gradient(145deg,#4fd36b,#14873a);box-shadow:0 5px 0 #0a5323,inset 0 3px 0 rgba(255,255,255,.35)}
+.wheel{width:120px;height:120px}
+.wheel g.rot{transition:transform 2.2s cubic-bezier(.17,.67,.2,1)}
+.btn{border:0;border-radius:14px;padding:10px 16px;min-height:48px;font-weight:800;background:#ffe14d;color:#3a2a00;box-shadow:0 4px 0 #c9a600}
+.btn.big{width:100%;font-size:22px;font-family:Fredoka,sans-serif}
+.btn.alt{background:light-dark(#efe7d8,#3a2e25);color:var(--ink);box-shadow:0 4px 0 light-dark(#c9bca5,#1c1510)}
+.btn:disabled{opacity:.45;cursor:default}
+.btns{display:flex;flex-wrap:wrap;gap:8px}
+.total{text-align:center;font:600 24px/1.3 Fredoka,sans-serif;min-height:1.4em;margin:8px 0}
+.seg{display:flex;gap:6px;flex-wrap:wrap}
+.seg button{border:3px solid var(--edge);border-radius:999px;padding:6px 14px;min-height:44px;background:var(--mat);font-weight:800}
+.seg button[aria-pressed=true]{background:#1c1a17;color:#fff}
+.win{font:700 26px/1.2 Fredoka,sans-serif;text-align:center;background:#ffe14d;color:#3a2a00;border-radius:16px;padding:12px}
+</style>
+  <aside class="tray">
+    <div class="win" id="win" hidden></div>
+    <section class="card" aria-live="polite">
+      <div class="turn"><span class="tok" id="turnTok"></span><span id="turnName">Blue’s turn</span></div>
+      <p class="hint" id="hint">Roll to start.</p>
+    </section>
+    <section class="card">
+      <div class="rollers" id="rollers"></div>
+      <button class="btn big" id="roll">Roll</button>
+      <div class="total" id="total"></div>
+      <div class="btns">
+        <button class="btn alt" id="notThere" disabled>It’s not on the next square</button>
+        <button class="btn alt" id="show" disabled>Show total</button>
+      </div>
+    </section>
+    <section class="card">
+      <div class="seg" role="group" aria-label="Number of players" id="np"></div>
+      <div class="btns" style="margin-top:10px">
+        <button class="btn alt" id="undo">Undo</button>
+        <button class="btn alt" id="newgame">New game</button>
+      </div>
+    </section>
+  </aside>
+</main>
+
+<style>
+.rules{max-width:1400px;margin:0 auto;padding:0 max(4vw,14px) 40px}
+.rules details{background:var(--mat);border:4px solid var(--edge);border-radius:22px;padding:14px 18px}
+.rules summary{font:600 20px Fredoka,sans-serif;cursor:pointer}
+.rules li{max-width:70ch}
+</style>
+<section class="rules">
+  <details>
+    <summary>How to play</summary>
+    <ol>
+      <li>Each player puts a counter on START.</li>
+      <li>In turn, roll <b id="ruleRoll">two 1–6 dice</b>. Move to the next square if it contains the total of the numbers on the dice. If you can’t move, stay where you are.</li>
+      <li>The first player to land on FINISH wins.</li>
+    </ol>
+    <p><b>On the whiteboard:</b> after rolling, the next square is outlined in pink. The student works out the total and taps it on that square. If it isn’t there, they tap <i>It’s not on the next square</i>. <i>Show total</i> gives the answer if they get stuck.</p>
+  </details>
+</section>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const r16=[1,2,3,4,5,6],r712=[7,8,9,10,11,12],r09=[0,1,2,3,4,5,6,7,8,9];
+const DOTS={k:'die',f:r16,dots:true},D6={k:'die',f:r16},D712={k:'die',f:r712},S09={k:'spin',f:r09};
+const B1=[[2,4,6,8,10,12,3,5,7],[9,11,2,4,6,8,12,3,5],[7,9,11,2,4,6,8,10,12],[3,5,7,9,11,2,4,6,8],[10,12,3,5,7,9,11,2,4],[6,8,10,12,3,5,7,9,11],[2,4,6,8,10,12,3,5,7],[9,11,2,4,6,8,10,12,3]];
+const GAMES=[
+ {id:'addition-path-1-dots',t:'Addition Path 1',s:'2 dice with dots',rule:'two 1–6 dice (dots)',r:[DOTS,DOTS],b:B1},
+ {id:'addition-path-1',t:'Addition Path 1',s:'2 numeral dice',rule:'two 1–6 dice',r:[D6,D6],b:B1},
+ {id:'addition-path-2',t:'Addition Path 2',s:'2 × 0–9 dice',rule:'two 0–9 dice',r:[S09,S09],b:[
+  [0,2,4,6,8,10,1,14,18,12,3,5,7,9],[11,13,15,17,0,2,4,6,8,10,12,14],[16,18,1,3,5,7,9,11,13,15,17,0],[2,4,6,8,10,12,1,16,18,14,3,5],
+  [7,9,11,13,4,17,2,15,6,8,10,12],[14,16,18,15,3,5,7,9,11,13,1,17],[2,4,6,8,17,15,13,10,12,14,11,9,7],[16,18,5,3,1,17,2,15,4,14,6,13,7,12,8]]},
+ {id:'addition-path-3',t:'Addition Path 3',s:'3 × 0–9 dice',rule:'three 0–9 dice',r:[S09,S09,S09],b:[
+  [2,4,6,8,10,12,14,16,18,20,22,24,26],[1,3,5,7,9,11,13,15,17,19,21,23,25,27],[4,3,8,7,12,13,16,17,20,21,24,25,0],[2,5,6,9,10,11,14,15,18,19,22,23,1],
+  [22,24,26,1,3,5,7,9,16,18,20,11,13,15],[10,12,14,17,19,21,2,4,6,8,0,23,25,27],[16,12,6,21,13,1,20,12,2,17,13,7],[14,8,22,15,19,23,10,4,26,11,3,12,24,6,16]]},
+ {id:'action-path-1',t:'Action Path 1',s:'1–12 die & +1/+2/+3 die',rule:'the 1–12 die and the add-on die (+1, +2, +3)',r:[{k:'spin',f:[1,2,3,4,5,6,7,8,9,10,11,12]},{k:'die',f:[1,2,3,1,2,3],op:1}],b:[
+  [2,4,6,8,10,12,14,3,5,7],[9,11,13,15,2,4,6,8,10,12],[14,3,5,7,9,11,13,15,2,4],[6,8,10,12,14,3,5,7,9,11],
+  [13,15,2,4,6,8,10,12,14,3],[5,7,9,11,13,2,4,6,8,10],[12,14,3,5,7,9,11,13,15,2],[6,8,10,12,14,3,5,7,9,11,13]]},
+ {id:'action-path-2',t:'Action Path 2',s:'7–12 die & −1/−2/−3 die',rule:'the 7–12 die and the take-away die (−1, −2, −3)',r:[D712,{k:'die',f:[-1,-2,-3,-1,-2,-3],op:1}],b:[
+  [3,5,7,9,11,4],[4,6,8,10,3,5],[7,9,11,4,6,8],[10,3,5,7,9,11],[4,6,8,10,3,5],[7,9,11,4,6,8],[10,3,5,7,9,11],[4,8,3,0,5,7,11]]},
+ {id:'double-action-path-1',t:'Double Action Path 1',s:'7–12 & 1–6 dice & −1/−2/−3 die',rule:'the 7–12 die, the 1–6 die and the take-away die (−1, −2, −3)',r:[D712,D6,{k:'spin',f:[-1,-2,-3],op:1}],b:[
+  [5,7,9,11,13,15,17,6,8,10],[12,14,16,5,7,9,11,13,15,17],[6,8,10,12,14,16,5,7,9,11],[13,15,17,6,8,10,12,14,16,5],
+  [7,9,11,13,15,17,6,8,10,12],[14,16,18,5,7,9,11,13,15,17],[6,8,10,12,14,16,5,7,9,11],[13,15,8,10,12,14,16,5,7,9,11]]},
+ {id:'double-action-path-2',t:'Double Action Path 2',s:'7–12 die & operation die',rule:'the 7–12 die and the operation die (+2, +3, +4, +5, −1, −2)',r:[D712,{k:'die',f:[2,3,4,5,-1,-2],op:1}],b:[
+  [5,7,9,11,13,15,17],[6,8,10,12,14,16,5],[7,9,11,13,15,17,6],[8,10,12,14,16,5],[6,7,8,9,10,11,12],[13,14,15,16,17,5],[7,9,11,13,15,17,6],[7,8,10,12,14,16,5]]}
+];
+const SQ=[{c:'#ff9900',t:'#000'},{c:'#0000dd',t:'#fff'},{c:'#66ff33',t:'#000'},{c:'#ff6699',t:'#000'},{c:'#ffff00',t:'#000'},{c:'#33ccff',t:'#000'},{c:'#ff0000',t:'#000'},{c:'#339933',t:'#000'},{c:'#111',t:'#fff'}];
+const POS=[[1,1],[1,3],[1,5],[3,5],[3,3],[3,1],[5,1],[5,3],[5,5]]; // row,col for START..FINISH
+const ARROWS=[[1,2,'r',0],[1,4,'r',1],[2,5,'d',2],[3,4,'l',3],[3,2,'l',4],[4,1,'d',5],[5,2,'r',6],[5,4,'r',7]];
+const PLAYERS=[{n:'Blue',c:'#1e5bff'},{n:'Red',c:'#ff2a2a'},{n:'Green',c:'#14c43c'},{n:'Purple',c:'#9b2fc9'}];
+const PIPS={1:[4],2:[0,8],3:[0,4,8],4:[0,2,6,8],5:[0,2,4,6,8],6:[0,2,3,5,6,8]};
+const WCOL=['#ff5a5a','#ffb000','#ffe14d','#5ad15a','#33b5ff','#7a6cff','#ff6fcf','#2ed3c0','#ff8a3d','#a0d911','#c77dff','#ff4d88'];
+
+let G=GAMES[0],S;
+const fmt=(v,op)=>op?(v>0?'+'+v:'−'+Math.abs(v)):String(v);
+function fresh(np){S={np,pos:Array(np).fill(0),cur:0,vals:null,state:'roll',shown:false,winner:null,hist:[],rots:G.r.map(()=>0)}}
+
+/* ---------- board ---------- */
+function arrowSVG(dir,col){
+  const p={r:'M0 30 H55 V12 L100 50 L55 88 V70 H0 Z',l:'M100 30 H45 V12 L0 50 L45 88 V70 H100 Z',d:'M30 0 V55 H12 L50 100 L88 55 H70 V0 Z'}[dir];
+  return `<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="${p}" fill="${col}" stroke="#000" stroke-width="3" vector-effect="non-scaling-stroke"/></svg>`;
+}
+function drawBoard(){
+  let h='';
+  POS.forEach(([r,c],i)=>{
+    const st=SQ[i],nums=i===0||i===8?null:G.b[i-1];
+    const style=`grid-area:${r}/${c};background:${st.c};color:${st.t}`;
+    if(i===0)h+=`<div class="sq start" data-sq="0" style="${style}"><span class="lab" style="width:100%;text-align:center">START</span><div class="toks"></div></div>`;
+    else{
+      const list=i===8?G.b[7]:nums,fs=list.length<=7?17:list.length<=10?15:list.length<=13?13:12;
+      h+=`<div class="sq${i===8?' fin':''}" data-sq="${i}" style="${style};--fs:${fs}">${i===8?'<span class="lab">FINISH</span>':''}${list.map(v=>`<button class="n" data-v="${v}" tabindex="-1">${v}</button>`).join('')}<div class="toks"></div></div>`;
+    }
+  });
+  ARROWS.forEach(([r,c,d,i])=>h+=`<div class="arr ${d}" style="grid-area:${r}/${c}">${arrowSVG(d,SQ[i].c)}</div>`);
+  $('path').innerHTML=h;
+}
+function total(){return S.vals?S.vals.reduce((a,b)=>a+b,0):null}
+
+/* ---------- rollers ---------- */
+function wheelSVG(r,i){
+  const n=r.f.length,a=360/n;let g='';
+  r.f.forEach((v,k)=>{
+    const a0=k*a,a1=a0+a,P=d=>[50*Math.sin(d*Math.PI/180),-50*Math.cos(d*Math.PI/180)];
+    const [x0,y0]=P(a0),[x1,y1]=P(a1),m=a0+a/2,tx=34*Math.sin(m*Math.PI/180),ty=-34*Math.cos(m*Math.PI/180);
+    g+=`<path d="M0 0 L${x0} ${y0} A50 50 0 ${a>180?1:0} 1 ${x1} ${y1} Z" fill="${WCOL[k%WCOL.length]}" stroke="#000" stroke-width="1.5"/>`;
+    g+=`<text x="${tx}" y="${ty}" text-anchor="middle" dominant-baseline="central" font-family="Nunito,sans-serif" font-weight="800" font-size="${n>10?11:n>3?14:17}" fill="#000">${fmt(v,r.op)}</text>`;
+  });
+  return `<svg class="wheel" viewBox="-56 -64 112 120"><g class="rot" id="w${i}" style="transform:rotate(${S.rots[i]}deg)">${g}<circle r="50" fill="none" stroke="#000" stroke-width="3"/></g><circle r="6" fill="#fff" stroke="#000" stroke-width="2"/><path d="M-8 -62 L8 -62 L0 -44 Z" fill="#000"/></svg>`;
+}
+function dieHTML(r,v){
+  if(v==null)return '?';
+  if(r.dots)return `<div class="pips">${Array.from({length:9},(_,k)=>`<i class="${PIPS[v].includes(k)?'on':''}"></i>`).join('')}</div>`;
+  return fmt(v,r.op);
+}
+function drawRollers(){
+  $('rollers').innerHTML=G.r.map((r,i)=>`<div class="die${r.op?' op':r.k==='spin'?' green':''}" id="d${i}" aria-label="die">${dieHTML(r,S.vals?.[i])}</div>`).join('');
+}
+function roll(){
+  if(S.state!=='roll'||S.winner!=null)return;
+  S.state='rolling';render();
+  const vals=G.r.map(r=>r.f[Math.floor(Math.random()*r.f.length)]);
+  let wait=reduce?60:900;
+  G.r.forEach((r,i)=>{
+    if(false){
+      const n=r.f.length,a=360/n,idxs=r.f.map((v,k)=>v===vals[i]?k:-1).filter(k=>k>=0),k=idxs[Math.floor(Math.random()*idxs.length)];
+      const land=k*a+a*(.2+Math.random()*.6),base=S.rots[i]-(S.rots[i]%360);
+      S.rots[i]=base+360*(reduce?1:4)+(360-land);
+      const el=$('w'+i);if(el)el.style.transform=`rotate(${S.rots[i]}deg)`;
+      if(!reduce)wait=Math.max(wait,2300);
+    }else if(!reduce){
+      const el=$('d'+i);el.classList.add('rolling');
+      const t=setInterval(()=>{el.innerHTML=dieHTML(r,r.f[Math.floor(Math.random()*r.f.length)])},80);
+      setTimeout(()=>{clearInterval(t);el.classList.remove('rolling')},850);
+    }
+  });
+  setTimeout(()=>{S.vals=vals;S.state='find';S.shown=false;drawRollers();render()},wait);
+}
+
+/* ---------- turns ---------- */
+function snap(){S.hist.push(JSON.stringify({pos:S.pos,cur:S.cur,winner:S.winner}))}
+function endTurn(){S.vals=null;S.state='roll';S.shown=false;if(S.winner==null)S.cur=(S.cur+1)%S.np;drawRollers();render()}
+function nextSq(){return S.pos[S.cur]+1}
+function tryNumber(btn){
+  if(S.state!=='find')return;
+  const sq=+btn.closest('.sq').dataset.sq;
+  if(sq!==nextSq())return;
+  if(+btn.dataset.v===total()){
+    snap();btn.classList.add('hit');S.state='moving';render();
+    setTimeout(()=>{S.pos[S.cur]=sq;if(sq===8)S.winner=S.cur;endTurn()},reduce?50:650);
+  }else{btn.classList.remove('miss');void btn.offsetWidth;btn.classList.add('miss');$('hint').textContent=`Not ${btn.dataset.v} — add it up again.`}
+}
+function notThere(){
+  if(S.state!=='find')return;
+  if(G.b[nextSq()-1].includes(total())){$('hint').textContent='Look again — it is on the next square.';return}
+  snap();$('hint').textContent='';endTurn();
+}
+
+/* ---------- render ---------- */
+function render(){
+  const P=PLAYERS[S.cur];
+  document.querySelectorAll('#games button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.id===G.id));
+  $('title').textContent=G.t;$('ruleRoll').textContent=G.rule;
+  $('turnTok').style.background=P.c;
+  $('turnName').textContent=S.winner!=null?`${PLAYERS[S.winner].n} wins!`:`${P.n}’s turn`;
+  document.querySelectorAll('.sq').forEach(el=>{
+    const i=+el.dataset.sq;
+    el.classList.toggle('target',S.state==='find'&&S.winner==null&&i===nextSq());
+    el.querySelector('.toks').innerHTML=S.pos.map((p,k)=>p===i?`<span class="tok" style="background:${PLAYERS[k].c}" title="${PLAYERS[k].n}"></span>`:'').join('');
+    el.querySelectorAll('.n').forEach(n=>{n.tabIndex=el.classList.contains('target')?0:-1;n.classList.toggle('hit',S.shown&&el.classList.contains('target')&&+n.dataset.v===total())});
+  });
+  const t=total();
+  $('total').textContent=S.shown&&t!=null?S.vals.map((v,i)=>i?(v<0?' − '+(-v):' + '+v):String(v)).join('')+` = ${t}`:'';
+  $('roll').disabled=S.state!=='roll'||S.winner!=null;
+  $('notThere').disabled=S.state!=='find';
+  $('show').disabled=S.state!=='find'||S.shown;
+  $('undo').disabled=!S.hist.length||S.state==='rolling'||S.state==='moving';
+  let h='Roll to start your turn.';
+  if(S.winner!=null)h='Press New game to play again.';
+  else if(S.state==='rolling')h='Rolling…';
+  else if(S.state==='find')h=S.shown?(G.b[nextSq()-1].includes(t)?'Tap the glowing number to move.':'It’s not there, so stay where you are.'):'Add it up, then tap the total on the pink-outlined square.';
+  if(S.state!=='find'||!$('hint').textContent.startsWith('Not ')&&!$('hint').textContent.startsWith('Look'))$('hint').textContent=h;
+  $('win').hidden=S.winner==null;
+  if(S.winner!=null)$('win').textContent=`${PLAYERS[S.winner].n} reaches FINISH!`;
+  $('np').innerHTML=[2,3,4].map(n=>`<button data-np="${n}" aria-pressed="${n===S.np}">${n} players</button>`).join('');
+}
+function load(id,np){G=GAMES.find(g=>g.id===id)||GAMES[0];fresh(np||S?.np||2);drawBoard();drawRollers();render()}
+
+/* ---------- events ---------- */
+$('games').innerHTML=GAMES.map(g=>`<button data-id="${g.id}">${g.t}<small>${g.s}</small></button>`).join('');
+$('games').addEventListener('click',e=>{const b=e.target.closest('button');if(b){location.hash=b.dataset.id}});
+addEventListener('hashchange',()=>load(location.hash.slice(1)));
+$('roll').addEventListener('click',roll);
+$('rollers').addEventListener('click',roll);
+$('path').addEventListener('click',e=>{const n=e.target.closest('.n');if(n)tryNumber(n)});
+$('notThere').addEventListener('click',notThere);
+$('show').addEventListener('click',()=>{S.shown=true;$('hint').textContent='';render()});
+$('newgame').addEventListener('click',()=>load(G.id));
+$('undo').addEventListener('click',()=>{const h=S.hist.pop();if(!h)return;Object.assign(S,JSON.parse(h));S.vals=null;S.state='roll';S.shown=false;drawRollers();render()});
+$('np').addEventListener('click',e=>{const b=e.target.closest('button');if(b)load(G.id,+b.dataset.np)});
+function fitBoard(){const el=$('path');const top=el.getBoundingClientRect().top+scrollY;el.style.maxWidth=Math.max(280,Math.min(780,innerHeight-top-34))+'px'}
+addEventListener('resize',fitBoard);
+const ro=new ResizeObserver(()=>{const q=$('path').querySelector('.sq');if(q)$('path').style.setProperty('--u',q.getBoundingClientRect().width/100+'px')});ro.observe($('path'));
+load(location.hash.slice(1),2);
+fitBoard();if(document.fonts)document.fonts.ready.then(fitBoard);
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Greedy Pig</title>
+<meta name="description" content="Greedy Pig: roll the die and stay standing to keep adding to your round score, but if a 2 is rolled while you are standing you get nothing for that round.">
+<link rel="stylesheet" href="../assets/fonts/fonts.css">
+<link rel="stylesheet" href="../assets/kit.css">
+<style>
+/* VOICE: cheeky farmyard risk game. IDEA: a pig pen scoreboard with players standing or sitting on hay bales.
+   PICTURE: the big die and running round total, with player cards that show standing or sitting. */
+:root{--bg:light-dark(#ffe3ea,#2a1418);--acc:#e0457b;--acc2:#ffd23f}
+.stage{display:grid;grid-template-columns:auto minmax(0,1fr);gap:20px;align-items:center}
+.stage .die{width:130px;height:130px;font-size:60px;cursor:pointer}
+.run{font:700 clamp(40px,7vw,84px)/1 Fredoka,sans-serif}
+.run small{display:block;font:800 16px Nunito,sans-serif;color:var(--muted)}
+.bust{background:#c4141c;color:#fff;border-radius:14px;padding:6px 12px;font:600 20px Fredoka,sans-serif;display:inline-block;margin-top:8px}
+.players{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,170px),1fr));gap:12px;margin-top:16px}
+.p{border:3px solid var(--edge);border-radius:18px;background:var(--card);padding:10px 12px;text-align:left;display:grid;grid-template-columns:44px minmax(0,1fr);gap:4px 10px;align-items:center;min-height:86px}
+.p svg{grid-row:span 2;width:44px;height:60px}
+.p b{font:600 20px/1.1 Fredoka,sans-serif;overflow-wrap:anywhere}
+.p span{font-size:14px;font-weight:800;color:var(--muted)}
+.p.up{border-color:#14a83c;box-shadow:0 0 0 4px rgba(20,168,60,.35)}
+.p.zero{border-color:#c4141c}
+table{width:100%;border-collapse:collapse;font-size:16px}
+th,td{padding:4px 6px;border-bottom:2px solid light-dark(#f0d9de,#3d2a2e);text-align:right}
+th:first-child,td:first-child{text-align:left}
+tfoot td{font-weight:800}
+textarea{width:100%;min-height:110px;border:3px solid var(--edge);border-radius:12px;padding:8px;background:var(--card)}
+@media(max-width:600px){.stage{grid-template-columns:minmax(0,1fr);justify-items:center;text-align:center}}
+</style>
+</head>
+<body>
+<header class="top"><a class="home" href="../index.html">← All activities</a><h1>Greedy Pig</h1></header>
+<div class="wrap layout">
+  <main>
+    <section class="box">
+      <div class="stage">
+        <button class="die pink" id="die" aria-label="Roll the die">?</button>
+        <div><div class="run" id="run">0<small id="roundLab">Round 1 of 5 · round total</small></div><div id="bustMsg"></div></div>
+      </div>
+      <div class="btns" style="margin-top:14px">
+        <button class="btn main" id="roll">Roll</button>
+        <button class="btn" id="allSit">Everyone sits</button>
+        <button class="btn" id="next" disabled>Next round</button>
+      </div>
+      <p class="hint" id="hint">Everyone starts standing. Tap a player when they sit down to bank their round total.</p>
+      <div class="players" id="players"></div>
+    </section>
+  </main>
+  <aside class="side">
+    <div class="win" id="win" hidden></div>
+    <section class="box"><h2>Score sheet</h2><div style="overflow-x:auto"><table id="sheet"></table></div></section>
+    <section class="box">
+      <h2>Settings</h2>
+      <span class="lab">Players or teams (one per line)</span>
+      <textarea id="names">Red team
+Blue team
+Green team
+Yellow team</textarea>
+      <span class="lab">Unlucky number</span>
+      <div class="seg" id="bustSeg"></div>
+      <span class="lab">Die shows</span>
+      <div class="seg" id="faceSeg"><button data-f="num">1 2 3</button><button data-f="dots">Dots</button></div>
+      <button class="btn main" id="newGame" style="margin-top:12px;width:100%">New game</button>
+    </section>
+  </aside>
+</div>
+<div class="wrap rules"><details><summary>How to play</summary>
+<p>The aim of Greedy Pig is to get the highest total possible at the end of the five rounds.</p>
+<p>For each round a die is rolled, and the players write the score on their sheet. A player can stay in the round for as long as they like, but if a player is still in the round when a 2 is rolled they receive a total of 0 for that round.</p>
+<p>Players show that they are still in the round by standing. Once players sit down they cannot rejoin that round.</p>
+</details></div>
+<script src="../assets/kit.js"></script>
+<script>
+{
+const {$,esc}=K;const ROUNDS=5;
+let fin=false,face=['num','dots'].includes(K.store.get('greedyFace','num'))?K.store.get('greedyFace','num'):'num',bustN=K.store.get('greedyBust',2),P=[],round=0,run=0,over=false,rolling=false;
+function newGame(){
+  const names=$('names').value.split('\n').map(s=>s.trim()).filter(Boolean).slice(0,40);
+  P=(names.length?names:['Player 1','Player 2']).map(n=>({n,up:true,rounds:Array(ROUNDS).fill(null)}));
+  round=0;run=0;over=false;$('die').innerHTML='?';$('win').hidden=true;render();
+}
+const total=p=>p.rounds.reduce((a,b)=>a+(b||0),0);
+const standing=()=>P.filter(p=>p.up);
+function icon(up){return up?`<svg viewBox="0 0 44 60" aria-hidden="true"><circle cx="22" cy="10" r="8" fill="#14a83c"/><path d="M12 22h20v18h-5v18h-4V44h-2v14h-4V40h-5z" fill="#14a83c"/></svg>`:`<svg viewBox="0 0 44 60" aria-hidden="true"><circle cx="16" cy="18" r="7" fill="#8a7f70"/><path d="M8 28h14v12h12v16h-4V44H8z" fill="#8a7f70"/><path d="M4 40h36v4H4z" fill="#b08a4a"/></svg>`}
+function render(){
+  const done=standing().length===0||over;
+  $('run').firstChild.nodeValue=run;
+  $('roundLab').textContent=`Round ${Math.min(round+1,ROUNDS)} of ${ROUNDS} · round total`;
+  $('players').innerHTML=P.map((p,i)=>{const sc=p.rounds[round];return `<button class="p${p.up&&!over?' up':''}${sc===0?' zero':''}" data-i="${i}" ${p.up&&!over?'':'disabled'} aria-label="${esc(p.n)}${p.up?', standing. Tap to sit down':', sitting'}">${icon(p.up&&!over)}<b>${esc(p.n)}</b><span>${p.up&&!over?`Standing · ${run}`:sc==null?'Sitting':`Banked ${sc}`} · total ${total(p)}</span></button>`}).join('');
+  $('roll').disabled=done||rolling||round>=ROUNDS;$('die').disabled=$('roll').disabled;$('allSit').disabled=done||round>=ROUNDS;
+  $('next').disabled=!done||fin;
+  $('next').textContent=round>=ROUNDS-1?'Finish game':'Next round';
+  $('sheet').innerHTML=`<thead><tr><th>Name</th>${Array.from({length:ROUNDS},(_,r)=>`<th>R${r+1}</th>`).join('')}<th>Total</th></tr></thead><tbody>${P.map(p=>`<tr><td>${esc(p.n)}</td>${p.rounds.map(v=>`<td>${v==null?'':v}</td>`).join('')}<td><b>${total(p)}</b></td></tr>`).join('')}</tbody>`;
+  $('bustSeg').innerHTML=[1,2,3,4,5,6].map(n=>`<button data-b="${n}" aria-pressed="${n===bustN}">${n}</button>`).join('');
+  document.querySelectorAll('[data-f]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.f===face));
+}
+function roll(){
+  if(rolling||over||!standing().length)return;rolling=true;render();
+  K.roll([$('die')],[[1,2,3,4,5,6]],[face],([v])=>{
+    rolling=false;
+    if(v===bustN){standing().forEach(p=>{p.rounds[round]=0;p.up=false});over=true;run=0;
+      $('bustMsg').innerHTML=`<span class="bust">A ${v}! Everyone still standing gets 0.</span>`;$('hint').textContent='Round over. Press Next round.';}
+    else{run+=v;$('bustMsg').innerHTML='';$('hint').textContent=`${standing().length} still standing. Sit down to bank ${run}, or stay up and risk it.`}
+    render();
+  });
+}
+function sit(i){const p=P[i];if(!p.up||over)return;p.up=false;p.rounds[round]=run;if(!standing().length){over=true;$('hint').textContent='Everyone has sat down. Press Next round.'}render()}
+function next(){
+  if(round>=ROUNDS-1){fin=true;const best=Math.max(...P.map(total));const w=P.filter(p=>total(p)===best).map(p=>p.n);$('win').hidden=false;$('win').textContent=`${w.join(' and ')} win${w.length>1?'':'s'} with ${best}!`;render();return}
+  round++;run=0;over=false;P.forEach(p=>p.up=true);$('die').innerHTML='?';$('bustMsg').innerHTML='';$('hint').textContent='Everyone stands up again for the new round.';render();
+}
+$('die').addEventListener('click',roll);$('roll').addEventListener('click',roll);
+$('players').addEventListener('click',e=>{const b=e.target.closest('.p');if(b)sit(+b.dataset.i)});
+$('allSit').addEventListener('click',()=>{standing().forEach(p=>{p.up=false;p.rounds[round]=run});over=true;render()});
+$('next').addEventListener('click',next);
+$('newGame').addEventListener('click',()=>{fin=false;newGame()});
+$('bustSeg').addEventListener('click',e=>{const b=e.target.closest('[data-b]');if(b){bustN=+b.dataset.b;K.store.set('greedyBust',bustN);render()}});
+$('faceSeg').addEventListener('click',e=>{const b=e.target.closest('[data-f]');if(b){face=b.dataset.f;K.store.set('greedyFace',face);render()}});
+newGame();
+}
+</script>
+</body>
+</html>

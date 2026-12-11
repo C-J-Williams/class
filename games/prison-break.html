@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prison Break</title>
+<meta name="description" content="Prison Break: place twelve prisoners in cells 0 to 5, roll two dice and find the difference to let one prisoner escape. First to free all their prisoners wins.">
+<link rel="stylesheet" href="../assets/fonts/fonts.css">
+<link rel="stylesheet" href="../assets/kit.css">
+<style>
+/* VOICE: playful jailbreak. IDEA: a cell block with numbered cells 0 to 5 behind bars.
+   PICTURE: six cells with orange and blue prisoners inside; a tally of differences on the right of each cell. */
+:root{--bg:light-dark(#e9e6df,#16140f);--acc:#ff7a00;--acc2:#ffd23f}
+.block{background:#3a3a3e;border:4px solid var(--edge);border-radius:18px;padding:10px;display:grid;gap:8px}
+.cellrow{display:grid;grid-template-columns:56px minmax(0,1fr) 70px;gap:8px;align-items:stretch}
+.no{background:var(--acc2);color:#141414;border-radius:12px;display:grid;place-items:center;font:700 32px Fredoka,sans-serif;border:3px solid var(--edge)}
+.cell{position:relative;min-height:clamp(54px,9vh,84px);border:3px solid var(--edge);border-radius:12px;background:repeating-linear-gradient(90deg,transparent 0 34px,rgba(20,20,20,.55) 34px 40px),#d8d4c8;display:flex;flex-wrap:wrap;align-content:center;gap:4px;padding:6px 10px;cursor:default;text-align:left}
+.setup .cell,.find .cell{cursor:pointer}
+.find .cell:hover,.setup .cell:hover{outline:4px solid var(--acc2)}
+.pr{width:26px;height:40px;flex:none}
+.tally{background:#26262a;color:#fff;border-radius:12px;display:grid;place-items:center;font:800 15px Nunito,sans-serif;text-align:center;line-height:1.1}
+.tally b{font:600 22px Fredoka,sans-serif;display:block}
+.cnt{display:flex;gap:14px;flex-wrap:wrap;font-weight:800;margin-top:10px}
+.sum{font:600 26px Fredoka,sans-serif;text-align:center;min-height:1.3em;margin:6px 0}
+</style>
+</head>
+<body>
+<header class="top"><a class="home" href="../index.html">← All activities</a><h1>Prison Break</h1></header>
+<div class="wrap layout">
+  <main class="box"><div class="block" id="block"></div><div class="cnt" id="cnt"></div></main>
+  <aside class="side">
+    <div class="win" id="win" hidden></div>
+    <section class="box" aria-live="polite"><div class="turn"><span class="dot" id="dot"></span><span id="who"></span></div><p class="hint" id="hint"></p></section>
+    <section class="box" id="setupBox">
+      <p style="margin:0 0 10px;font-weight:700">Tap a cell to put a prisoner in it. Tap one of your prisoners to take it out.</p>
+      <div class="btns"><button class="btn" id="rand">Place randomly</button><button class="btn main" id="done" disabled>Done</button></div>
+    </section>
+    <section class="box" id="playBox" hidden>
+      <div class="dice"><button class="die red" id="d0" aria-label="Roll">?</button><span class="f" style="font-size:40px">−</span><button class="die red" id="d1" aria-label="Roll">?</button></div>
+      <div class="sum" id="sum"></div>
+      <button class="btn big main" id="roll">Roll</button>
+      <div class="btns" style="margin-top:10px"><button class="btn" id="show" disabled>Show answer</button><button class="btn" id="none" disabled>No prisoner there</button></div>
+    </section>
+    <section class="box btns"><button class="btn" id="undo">Undo</button><button class="btn main" id="newGame">New game</button></section>
+  </aside>
+</div>
+<div class="wrap rules"><details><summary>How to play</summary>
+<ol><li>Each player places twelve prisoners in the cells.</li><li>Roll the dice and subtract the smaller number from the bigger one.</li><li>Remove one of your prisoners from the cell with that answer.</li><li>The person whose prisoners all escape first wins.</li></ol>
+<p>The tally beside each cell counts how often each difference is rolled. Which cells are the best hiding places?</p>
+</details></div>
+<script src="../assets/kit.js"></script>
+<script>
+{
+const {$}=K;const PER=12;
+const PL=[{n:'Orange',c:'#ff7a00'},{n:'Blue',c:'#1e5bff'}];
+let S;
+function fresh(){S={cells:Array.from({length:6},()=>[0,0]),phase:'setup',cur:0,vals:null,state:'roll',shown:false,winner:null,tally:Array(6).fill(0),hist:[]};['d0','d1'].forEach(i=>$(i).innerHTML='?');render()}
+const left=p=>S.cells.reduce((a,c)=>a+c[p],0);
+const diff=()=>S.vals?Math.abs(S.vals[0]-S.vals[1]):null;
+const man=c=>`<svg class="pr" viewBox="0 0 26 40" aria-hidden="true"><circle cx="13" cy="7" r="6" fill="#f2c9a0" stroke="#000" stroke-width="1.5"/><rect x="5" y="14" width="16" height="16" rx="3" fill="${c}" stroke="#000" stroke-width="1.5"/><path d="M5 19h16M5 24h16" stroke="#000" stroke-width="1.6"/><rect x="7" y="30" width="5" height="9" fill="${c}" stroke="#000" stroke-width="1.2"/><rect x="14" y="30" width="5" height="9" fill="${c}" stroke="#000" stroke-width="1.2"/></svg>`;
+function snap(){S.hist.push(JSON.stringify({cells:S.cells,phase:S.phase,cur:S.cur,winner:S.winner,tally:S.tally}))}
+function render(){
+  const P=PL[S.cur],t=diff();
+  $('dot').style.background=P.c;
+  $('who').textContent=S.winner!=null?`${PL[S.winner].n} escapes first!`:S.phase==='setup'?`${P.n}: place prisoners (${left(S.cur)}/${PER})`:`${P.n}’s turn`;
+  $('hint').textContent=S.winner!=null?'Press New game to play again.':S.phase==='setup'?'Think about which differences come up most often.':S.state==='roll'?'Roll the dice.':'Find the difference, then tap that cell.';
+  $('block').className='block'+(S.phase==='setup'?' setup':S.state==='find'&&S.winner==null?' find':'');
+  $('block').innerHTML=S.cells.map((c,i)=>`<div class="cellrow"><div class="no">${i}</div><button class="cell" data-c="${i}" aria-label="Cell ${i}: ${c[0]} orange, ${c[1]} blue">${Array(c[0]).fill(0).map(()=>`<span data-p="0">${man(PL[0].c)}</span>`).join('')}${Array(c[1]).fill(0).map(()=>`<span data-p="1">${man(PL[1].c)}</span>`).join('')}</button><div class="tally" title="Times rolled"><span><b>${S.tally[i]}</b>rolled</span></div></div>`).join('');
+  $('cnt').innerHTML=PL.map((p,i)=>`<span style="color:${p.c}">● ${p.n}: ${left(i)} prisoner${left(i)===1?'':'s'} left</span>`).join('');
+  $('setupBox').hidden=S.phase!=='setup';$('playBox').hidden=S.phase!=='play';
+  $('done').disabled=left(S.cur)!==PER;$('done').textContent=S.cur===0?'Done, Blue’s turn':'Done, start playing';
+  $('sum').textContent=S.shown&&t!=null?`${Math.max(...S.vals)} − ${Math.min(...S.vals)} = ${t}`:'';
+  $('roll').disabled=S.state!=='roll'||S.winner!=null;$('show').disabled=S.state!=='find'||S.shown;$('none').disabled=S.state!=='find';
+  $('undo').disabled=!S.hist.length;$('win').hidden=S.winner==null;if(S.winner!=null)$('win').textContent=`${PL[S.winner].n}’s prisoners all escaped!`;
+}
+function endTurn(){S.vals=null;S.state='roll';S.shown=false;if(S.winner==null)S.cur=1-S.cur;render()}
+$('block').addEventListener('click',e=>{
+  const cell=e.target.closest('.cell');if(!cell)return;const i=+cell.dataset.c;
+  if(S.phase==='setup'){const pr=e.target.closest('[data-p]');
+    if(pr&&+pr.dataset.p===S.cur){snap();S.cells[i][S.cur]--}else if(left(S.cur)<PER){snap();S.cells[i][S.cur]++}render();return}
+  if(S.state!=='find'||S.winner!=null)return;
+  if(i!==diff()){$('hint').textContent=`Not ${i}. Check the subtraction.`;cell.classList.remove('shake');void cell.offsetWidth;cell.classList.add('shake');return}
+  if(!S.cells[i][S.cur]){$('hint').textContent=`Right answer, but you have no prisoner in cell ${i}. Tap No prisoner there.`;return}
+  snap();S.cells[i][S.cur]--;if(!left(S.cur))S.winner=S.cur;endTurn();
+});
+$('rand').addEventListener('click',()=>{snap();S.cells.forEach(c=>c[S.cur]=0);for(let k=0;k<PER;k++)S.cells[K.ri(0,5)][S.cur]++;render()});
+$('done').addEventListener('click',()=>{if(left(S.cur)!==PER)return;snap();if(S.cur===0)S.cur=1;else{S.cur=0;S.phase='play'}render()});
+function roll(){if($('roll').disabled)return;S.state='rolling';render();K.roll([$('d0'),$('d1')],[K.range(1,6),K.range(1,6)],['dots','dots'],v=>{S.vals=v;S.tally[diff()]++;S.state='find';render()})}
+$('roll').addEventListener('click',roll);$('d0').addEventListener('click',roll);$('d1').addEventListener('click',roll);
+$('show').addEventListener('click',()=>{S.shown=true;render()});
+$('none').addEventListener('click',()=>{if(S.cells[diff()][S.cur]){$('hint').textContent=`Look again. You have a prisoner in cell ${diff()}.`;return}snap();endTurn()});
+$('undo').addEventListener('click',()=>{const h=S.hist.pop();if(!h)return;const hist=S.hist;Object.assign(S,JSON.parse(h));S.hist=hist;S.vals=null;S.state='roll';S.shown=false;render()});
+$('newGame').addEventListener('click',fresh);
+fresh();
+}
+</script>
+</body>
+</html>

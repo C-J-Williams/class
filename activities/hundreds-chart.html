@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hundreds Chart</title>
+<meta name="description" content="An interactive hundreds chart: tap to colour numbers, show the multiples of any number, count on from a starting number by any step, or find where a missing number belongs.">
+<link rel="stylesheet" href="../assets/fonts/fonts.css">
+<link rel="stylesheet" href="../assets/kit.css">
+<style>
+/* VOICE: clean, confident classroom chart. IDEA: the laminated hundreds chart on the classroom wall, with coloured markers.
+   PICTURE: the 10 × 10 chart, as big as the screen allows, with the mode controls beside it. */
+:root{--bg:light-dark(#f2f6ff,#0d1220);--acc:#1e5bff;--acc2:#ffd23f}
+.chart{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:3px;background:var(--edge);border:4px solid var(--edge);border-radius:14px;overflow:hidden;width:min(100%,calc(100vh - 110px));margin:0 auto}
+.n{aspect-ratio:1;border:0;padding:0;background:#fff;color:#141414;font:600 clamp(14px,2.6vw,32px)/1 Fredoka,sans-serif;position:relative;display:grid;place-items:center;transition:background .15s,color .15s}
+.n.c1{background:#ffd23f}.n.c2{background:#7fd6ff}.n.c3{background:#8fe39d}.n.c4{background:#ffa3c4}.n.c5{background:#c9a8ff}
+.n.both{background:linear-gradient(135deg,#ffd23f 50%,#7fd6ff 50%)}
+.n.hidden{color:transparent;background:#e8ecf5}
+.n.hidden.got{color:#141414;background:#8fe39d}
+.n.bad{background:#ff8a8a!important;animation:shake .35s}
+.n.step{animation:pop .3s}
+@keyframes pop{50%{transform:scale(1.15)}}
+.n.start{box-shadow:inset 0 0 0 4px #e3121b}
+.n:focus-visible{outline:3px solid var(--acc);outline-offset:-3px;z-index:2}
+.pal{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.pal button{width:44px;height:44px;border-radius:50%;border:3px solid var(--edge)}
+.pal button[aria-pressed=true]{box-shadow:0 0 0 4px var(--acc)}
+.list{font:600 18px/1.5 Fredoka,sans-serif;margin-top:10px;max-height:9em;overflow:auto;color:var(--muted)}
+.next{width:100%;min-height:110px;border:4px dashed var(--acc);border-radius:20px;background:var(--card);font:700 64px/1 Fredoka,sans-serif;color:var(--acc);margin-top:6px}
+.next.small{font-size:20px}
+.row2{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.score{font:600 20px Fredoka,sans-serif;margin-top:8px}
+</style>
+</head>
+<body>
+<header class="top"><a class="home" href="../index.html">← All activities</a><h1>Hundreds Chart</h1></header>
+<div class="wrap layout">
+  <main><div class="chart" id="chart" role="grid" aria-label="Hundreds chart"></div></main>
+  <aside class="side">
+    <section class="box">
+      <h2>Mode</h2>
+      <div class="seg" id="modeSeg">
+        <button data-m="select">Colour</button><button data-m="mult">Multiples</button><button data-m="count">Count on</button><button data-m="missing">Missing number</button>
+      </div>
+      <div id="p-select" class="pm">
+        <p class="hint">Tap numbers to colour them. Tap again to clear.</p>
+        <div class="pal" id="pal"></div>
+      </div>
+      <div id="p-mult" class="pm" hidden>
+        <span class="lab">Show the multiples of</span>
+        <div class="row2"><input class="num" id="mA" type="number" min="1" max="50" value="4" aria-label="First number"><button class="btn main" id="mGo">Show</button></div>
+        <span class="lab">Compare with the multiples of (optional)</span>
+        <div class="row2"><input class="num" id="mB" type="number" min="1" max="50" placeholder="–" aria-label="Second number"><button class="btn" id="mClr">Clear</button></div>
+        <div class="list" id="mList"></div>
+      </div>
+      <div id="p-count" class="pm" hidden>
+        <p class="hint">1. Tap a starting number on the chart.</p>
+        <span class="lab">2. Count on by</span>
+        <div class="row2"><input class="num" id="step" type="number" min="1" max="50" value="5" aria-label="Step size"><button class="btn main" id="cGo">Count on</button></div>
+        <div class="seg" id="dirSeg" style="margin-top:8px"><button data-d="1">Count on</button><button data-d="-1">Count back</button></div>
+        <div class="btns" style="margin-top:8px"><button class="btn" id="cOne">One step at a time</button><button class="btn" id="cClr">Clear</button></div>
+        <div class="list" id="cList"></div>
+      </div>
+      <div id="p-missing" class="pm" hidden>
+        <span class="lab">Numbers showing to start</span>
+        <div class="row2"><input class="num" id="show" type="number" min="0" max="60" value="6" aria-label="How many numbers show"><button class="btn main" id="mNew">New chart</button></div>
+        <span class="lab">Tap the box for a number, then tap where it goes</span>
+        <button class="next small" id="next">Tap for a number</button>
+        <div class="score" id="score"></div>
+        <button class="btn" id="revealAll" style="margin-top:8px">Show all numbers</button>
+      </div>
+    </section>
+    <section class="box">
+      <h2>Chart</h2>
+      <div class="seg" id="startSeg"><button data-s="1">1 to 100</button><button data-s="0">0 to 99</button></div>
+      <button class="btn" id="clearAll" style="margin-top:10px;width:100%">Clear the chart</button>
+    </section>
+  </aside>
+</div>
+<div class="wrap rules"><details><summary>How to use</summary>
+<ul><li><b>Colour:</b> pick a colour and tap numbers to show patterns, or to mark numbers as you talk about them.</li>
+<li><b>Multiples:</b> type a number, for example 4, to colour all its multiples. Add a second number to see common multiples (shown in both colours).</li>
+<li><b>Count on:</b> tap a starting number, for example 6, then count on by 5 to colour 6, 11, 16, 21… Use <i>One step at a time</i> so the class can predict the next number, or count back instead.</li>
+<li><b>Missing number:</b> only a few numbers are showing. Tap the box to get a number, then tap the empty square where it belongs.</li></ul>
+</details></div>
+<script src="../assets/kit.js"></script>
+<script>
+{
+const {$}=K;
+let start=K.store.get('hcStart',1),mode='select',col=1,marks={},startN=null,dir=1,seq=[],seqIdx=0,hidden=new Set(),got=new Set(),pending=null,tries=0,right=0;
+const nums=()=>Array.from({length:100},(_,i)=>i+start);
+const PAL=['#ffd23f','#7fd6ff','#8fe39d','#ffa3c4','#c9a8ff'];
+function draw(){
+  $('chart').innerHTML=nums().map(n=>`<button class="n" data-n="${n}" role="gridcell">${n}</button>`).join('');
+  paint();
+}
+function paint(){
+  document.querySelectorAll('.n').forEach(el=>{const n=+el.dataset.n;el.className='n';
+    if(mode==='missing'){if(hidden.has(n)){el.classList.add('hidden');if(got.has(n))el.classList.add('got')}}
+    else if(marks[n])el.classList.add(marks[n]);
+    if(mode==='count'&&n===startN)el.classList.add('start');
+    el.setAttribute('aria-label',mode==='missing'&&hidden.has(n)&&!got.has(n)?'Empty square':String(n));
+  });
+}
+function setMode(m){mode=m;document.querySelectorAll('[data-m]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===m));document.querySelectorAll('.pm').forEach(p=>p.hidden=p.id!=='p-'+m);
+  if(m!=='select')marks={};if(m==='missing')newMissing();if(m==='mult')mult();if(m==='count'){startN=null;seq=[];$('cList').textContent=''}paint()}
+/* colour */
+$('pal').innerHTML=PAL.map((c,i)=>`<button data-c="${i+1}" style="background:${c}" aria-label="Colour ${i+1}" aria-pressed="${i===0}"></button>`).join('');
+$('pal').addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(!b)return;col=+b.dataset.c;$('pal').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b))});
+/* multiples */
+function mult(){marks={};const a=Math.floor(+$('mA').value),b=Math.floor(+$('mB').value);const A=[],B=[];
+  nums().forEach(n=>{const ia=a>0&&n>0&&n%a===0,ib=b>0&&n>0&&n%b===0;if(ia)A.push(n);if(ib)B.push(n);if(ia&&ib)marks[n]='both';else if(ia)marks[n]='c1';else if(ib)marks[n]='c2'});
+  const both=A.filter(n=>B.includes(n));
+  $('mList').innerHTML=a>0?`<div style="color:#b38600">Multiples of ${a}: ${A.join(', ')}</div>${b>0?`<div style="color:#1683b5">Multiples of ${b}: ${B.join(', ')}</div><div>In both: ${both.join(', ')||'none'}</div>`:''}`:'';
+  paint()}
+$('mGo').addEventListener('click',mult);$('mA').addEventListener('input',mult);$('mB').addEventListener('input',mult);
+$('mClr').addEventListener('click',()=>{$('mB').value='';mult()});
+/* count on */
+function buildSeq(){const s=Math.max(1,Math.floor(+$('step').value)||1);seq=[];if(startN==null)return;for(let n=startN;n>=start&&n<start+100;n+=s*dir)seq.push(n);seqIdx=0}
+function showSeq(upto,anim){marks={};seq.slice(0,upto).forEach(n=>marks[n]='c3');paint();if(anim){const el=document.querySelector(`.n[data-n="${seq[upto-1]}"]`);el&&el.classList.add('step')}
+  const s=Math.floor(+$('step').value)||1;$('cList').textContent=startN==null?'':seq.slice(0,upto).join(', ')+(upto<seq.length?', …':'')}
+let timer=null;
+$('cGo').addEventListener('click',()=>{if(startN==null){$('cList').textContent='Tap a starting number first.';return}buildSeq();clearInterval(timer);let k=1;if(K.reduce){showSeq(seq.length);return}showSeq(1,true);timer=setInterval(()=>{k++;showSeq(k,true);if(k>=seq.length)clearInterval(timer)},280)});
+$('cOne').addEventListener('click',()=>{if(startN==null){$('cList').textContent='Tap a starting number first.';return}if(!seq.length||seq[0]!==startN)buildSeq();clearInterval(timer);seqIdx=Math.min(seq.length,seqIdx+1);showSeq(seqIdx,true)});
+$('cClr').addEventListener('click',()=>{clearInterval(timer);startN=null;seq=[];marks={};$('cList').textContent='';paint()});
+$('dirSeg').addEventListener('click',e=>{const b=e.target.closest('[data-d]');if(!b)return;dir=+b.dataset.d;$('dirSeg').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));$('cGo').textContent=dir>0?'Count on':'Count back';seq=[];seqIdx=0});
+$('step').addEventListener('input',()=>{seq=[];seqIdx=0});
+/* missing number */
+function newMissing(){const k=Math.max(0,Math.min(60,Math.floor(+$('show').value)||0));const showSet=new Set(K.shuffle(nums()).slice(0,k));hidden=new Set(nums().filter(n=>!showSet.has(n)));got=new Set();pending=null;tries=0;right=0;$('next').textContent='Tap for a number';$('next').classList.add('small');updScore();paint()}
+function updScore(){$('score').textContent=tries?`${right} right out of ${tries} tries · ${hidden.size-got.size} still hidden`:`${hidden.size} numbers hidden`}
+$('next').addEventListener('click',()=>{if(pending!=null)return;const left=[...hidden].filter(n=>!got.has(n));if(!left.length){$('next').textContent='All found!';return}pending=K.pick(left);$('next').textContent=pending;$('next').classList.remove('small')});
+$('mNew').addEventListener('click',newMissing);
+$('revealAll').addEventListener('click',()=>{hidden.forEach(n=>got.add(n));pending=null;$('next').textContent='All shown';$('next').classList.add('small');updScore();paint()});
+/* chart taps */
+$('chart').addEventListener('click',e=>{const el=e.target.closest('.n');if(!el)return;const n=+el.dataset.n;
+  if(mode==='select'){const c='c'+col;marks[n]===c?delete marks[n]:marks[n]=c;paint()}
+  else if(mode==='mult'){$('mA').value=n<=50?n:$('mA').value;mult()}
+  else if(mode==='count'){clearInterval(timer);startN=n;seq=[];seqIdx=0;marks={};$('cList').textContent=`Start at ${n}. Now choose how many to count on by.`;paint()}
+  else if(mode==='missing'){
+    if(pending==null){if(hidden.has(n)&&!got.has(n)){$('next').classList.add('shake');setTimeout(()=>$('next').classList.remove('shake'),400)}return}
+    if(!hidden.has(n)||got.has(n))return;
+    tries++;
+    if(n===pending){right++;got.add(n);pending=null;$('next').textContent=[...hidden].some(x=>!got.has(x))?'Tap for a number':'All found!';$('next').classList.add('small');paint()}
+    else{el.classList.add('bad');setTimeout(()=>el.classList.remove('bad'),500)}
+    updScore();
+  }
+});
+$('modeSeg').addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(b)setMode(b.dataset.m)});
+$('startSeg').addEventListener('click',e=>{const b=e.target.closest('[data-s]');if(!b)return;start=+b.dataset.s;K.store.set('hcStart',start);$('startSeg').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));marks={};startN=null;draw();if(mode==='missing')newMissing();if(mode==='mult')mult()});
+$('clearAll').addEventListener('click',()=>{marks={};startN=null;seq=[];if(mode==='missing')newMissing();else{paint();$('mList').textContent='';$('cList').textContent=''}});
+$('startSeg').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',+x.dataset.s===start));
+$('dirSeg').querySelector('[data-d="1"]').setAttribute('aria-pressed','true');
+const h=location.hash.slice(1);
+draw();setMode(['select','mult','count','missing'].includes(h)?h:'select');
+}
+</script>
+</body>
+</html>

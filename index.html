@@ -1,349 +1,186 @@
 <!DOCTYPE html>
-<html>
-  <head>
-    <meta charset="UTF-8">
-    <title>Classroom Activities</title>
-    <style>
-      body, html {
-        margin: 0;
-        padding: 0;
-        overflow: hidden;
-        background: #222;
-      }
-      canvas {
-        display: block;
-      }
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Classroom Activities</title>
+<meta name="description" content="Interactive maths games and classroom tools for the interactive whiteboard, including Brainy Fish, Addition Paths, Clear the Board, Lucky 7, Make 10, Tradesmen, Greedy Pig, Multo, Beat the Teacher, a Hundreds Chart, place value blocks, Card Flipper, Number Machine, Group Creator and Item Sorter.">
+<link rel="stylesheet" href="assets/fonts/fonts.css">
+<style>
+/* VOICE: a well-loved classroom resource cupboard; bright, organised, quick to grab from.
+   IDEA: the games cupboard: each activity is a labelled box on the shelf, with a picture of what's inside.
+   PICTURE: a grid of game boxes, each lid illustrated in its own game's colours.
+   COLOUR and TYPE: warm cream wall, timber shelf strip, each box in its game's colours; Fredoka + Nunito.
+   LAYOUT: title band with search and filters, maths games shelf, classroom tools shelf, footer. */
+:root{color-scheme:light dark;--bg:light-dark(#fbf3e2,#17130e);--ink:light-dark(#1c1a17,#f3ece0);--card:light-dark(#fffdf8,#241f19);--muted:light-dark(#62584b,#c4b6a0);--edge:#141414;--wood:#a8682f}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Fredoka,Nunito,sans-serif}
+a{color:inherit}
+button,input{font:inherit;color:inherit}
+:focus-visible{outline:3px solid #1e5bff;outline-offset:3px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
 
-      input[type=number]::-webkit-inner-spin-button,
-      input[type=number]::-webkit-outer-spin-button {
-        -webkit-appearance: none;
-        margin: 0;
-      }
-
-      input[type=number] {
-        -moz-appearance: textfield;
-      }
-
-
-
-  body, input, button, div {
-    font-family: "FreeSans", Arial, sans-serif !important;
-  }
-
-  input[type="text"],
-  input[type="number"],
-  input {
-    font-family: "FreeSans", Arial, sans-serif !important;
-    font-size: 28px; 
-    font-weight: normal; 
-  }
-
-   #outputBox {
-    font-family: "FreeSans", Arial, sans-serif !important;
-    font-size: 28px;
-    font-weight: normal;
-  }
-
-
-    </style>
-  </head>
-  <body>
-    <canvas id="game"></canvas>
-
-  <input id="numberInput"
-       type="number"
-       style="
-         position:absolute;
-         display:none;
-
-         /* Text appearance */
-         color:white;
-         font-size:28px;
-         font-weight:bold;
-
-         /* Remove background + borders */
-         background:transparent;
-         border:none;
-         outline:none;
-
-         /* Reset appearance so typing works */
-         -webkit-appearance:textfield;
-         appearance:textfield;
-   ">
-
-  <button id="openInputButton"
-          style="
-            position:absolute;
-            display:none;
-            background:transparent;
-            border:none;
-            padding:0;
-            margin:0;
-            cursor:pointer;
-          ">
-  </button>
-
-<button id="pinkButton"
-        style="
-          position:absolute;
-          display:none;
-          background:transparent;
-          border:none;
-          padding:0;
-          margin:0;
-          cursor:pointer;
-        ">
-</button>
-
-<button id="infoButton"
-        style="
-          position:absolute;
-          display:none;
-          background:transparent;
-          border:none;
-          padding:0;
-          margin:0;
-          cursor:pointer;
-        ">
-</button>
-
-<div id="outputBox"
-     style="
-         position:absolute;
-         display:none;
-
-         /* Text appearance */
-         color:white;
-         font-size:28px;
-         font-weight:bold;
-
-         /* Remove background + borders */
-         background:transparent;
-         border:none;
-         outline:none;
-
-         /* Reset appearance so typing works */
-         -webkit-appearance:textfield;
-         appearance:textfield;
-     ">
-</div>
-
-<!-- Popup Panel -->
-<div id="popupPanel" style="
-  position:absolute;
-  display:none;
-  background: rgba(0,0,0,0.8);
-  padding:20px;
-  border-radius:10px;
-  color:white;
-  font-family:sans-serif;
-">
-<div id="popupLabel" style="margin-bottom:10px; font-size:20px;">
-  <strong>Enter your secret code:</strong><br>
-  <span style="font-size:16px; color:#ccc;">
-    You can type +, -, x, / and brackets ( ).<br>
-    Example: <em>+5x(6-2)</em><br><br>
-
-    The machine always follows the <strong>order of operations</strong>.<br>
-    Brackets, multiplication and division, addition and subtraction.
-  </span>
-</div>
-
-  <input id="popupInput" type="text" style="
-    width:200px;
-    height:40px;
-    font-size:24px;
-    margin-bottom:10px;
-    border:none;
-    outline:none;
-    padding:5px;
-  ">
-
-  <button id="popupOk" style="
-    width:100px;
-    height:40px;
-    font-size:20px;
-    cursor:pointer;
-  ">
-    OK
-  </button>
-</div>
-
-<div id="flipPanel"
-     style="
-       position:absolute;
-       display:none;
-       background:rgba(0,0,0,0.85);
-       color:white;
-       padding:20px;
-       border-radius:12px;
-       width:700px;
-       font-size:20px;
-       box-shadow:0 0 20px rgba(0,0,0,0.6);
-     ">
-  
-  <div id="flipPanelHeading" style="font-size:26px; font-weight:bold; margin-bottom:10px;">
-    Instructions
+<style>
+.top{background:#1e5bff;color:#fff;padding:clamp(22px,4vw,44px) max(4vw,16px) 26px;position:relative;overflow:hidden}
+.top::after{content:"";position:absolute;left:0;right:0;bottom:0;height:14px;background:repeating-linear-gradient(90deg,var(--wood) 0 120px,#94591f 120px 124px)}
+.top .w{max-width:1300px;margin:0 auto;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:18px;align-items:end}
+.top h1{margin:0;font-size:clamp(36px,6vw,64px);line-height:1}
+.top p{margin:10px 0 0;font-size:clamp(17px,1.6vw,20px);max-width:60ch;opacity:.95}
+.dots{display:flex;gap:10px}
+.dots span{width:clamp(26px,3.4vw,44px);aspect-ratio:1;border-radius:9px;border:3px solid #141414;box-shadow:0 4px 0 rgba(0,0,0,.3)}
+.tools{max-width:1300px;margin:18px auto 0;padding:0 max(4vw,16px);display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.search{flex:1 1 260px;display:flex;align-items:center;gap:8px;border:3px solid var(--edge);border-radius:14px;background:var(--card);padding:0 12px;min-height:50px}
+.search input{border:0;background:none;outline:none;flex:1;min-height:44px;font-size:17px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips button{border:3px solid var(--edge);border-radius:999px;padding:6px 14px;min-height:44px;background:var(--card);font-weight:800;cursor:pointer}
+.chips button[aria-pressed=true]{background:var(--edge);color:#fff}
+.topics{flex:1 1 100%}
+.topics button{font-size:14px;min-height:40px;padding:4px 12px;border-width:2px}
+@media(max-width:640px){.top .w{grid-template-columns:minmax(0,1fr)}.dots{display:none}}
+</style>
+<header class="top">
+  <div class="w">
+    <div>
+      <h1>Classroom Activities</h1>
+      <p>Maths games and classroom tools for the interactive whiteboard. Tap a box to open it. Everything works in any web browser, with no installing.</p>
+    </div>
+    <div class="dots" aria-hidden="true"><span style="background:#ffd23f"></span><span style="background:#e3121b"></span><span style="background:#14a83c"></span><span style="background:#fff"></span></div>
   </div>
-
-  <div id="flipPanelContent" style="font-size:22px; line-height:1.4;">
-    You need two players.<br>
-    The game is to reach the goal number first.<br>
-    Choose a number up to 84. This is the goal.<br>
-    Players take turns to tap a card to flip it. They say the running total adding the card's value on.<br>
-    eg player one flips 6 and calls "6" player two flips 5, adds it to the last total and calls "11".<br>
-    Play continues until the goal is reached or there are no more moves.<br>
-    The winner is the player who reaches the goal number or the last player to add successfully without going over the goal.<br>
+</header>
+<div class="tools">
+  <label class="search"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7" fill="none" stroke="currentColor" stroke-width="2.6"/><path d="M15.5 15.5 21 21" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg><input id="q" type="search" placeholder="Search: addition, doubles, dominoes, groups…" aria-label="Search activities"></label>
+  <div class="chips" role="group" aria-label="Show">
+    <button data-f="all" aria-pressed="true">Everything</button>
+    <button data-f="maths" aria-pressed="false">Maths games</button>
+    <button data-f="tools" aria-pressed="false">Classroom tools</button>
   </div>
-
-  <button id="flipPanelClose"
-          style="
-            margin-top:15px;
-            padding:8px 16px;
-            font-size:18px;
-            border:none;
-            border-radius:6px;
-            background:#6966ff;
-            color:white;
-            cursor:pointer;
-          ">
-    Close
-  </button>
-
+  <div class="chips topics" role="group" aria-label="Maths topic">
+    <button data-t="" aria-pressed="true">All topics</button><button data-t="add" aria-pressed="false">Adding &amp; subtracting</button><button data-t="mult" aria-pressed="false">Times tables</button><button data-t="pv" aria-pressed="false">Place value</button><button data-t="frac" aria-pressed="false">Fractions</button><button data-t="chance" aria-pressed="false">Chance</button><button data-t="strat" aria-pressed="false">Strategy</button>
+  </div>
 </div>
 
-<div id="sorterPanel"
-     style="
-       position:absolute;
-       left:20px;
-       top:20px;
-       width:1240px;
-       height:825px;
-       padding:10px;
-       background:rgba(0,0,0,0.6);
-       color:white;
-       font-family: FreeSans, Arial, sans-serif;
-       display:none;
-       box-sizing:border-box;
-     ">
+<style>
+main{max-width:1300px;margin:0 auto;padding:10px max(4vw,16px) 30px}
+.shelf{margin-top:22px}
+.shelf>h2{margin:0 0 4px;font-size:clamp(26px,3vw,34px)}
+.shelf>p{margin:0 0 14px;color:var(--muted)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,280px),1fr));gap:18px}
+.box{display:flex;flex-direction:column;background:var(--card);border:3px solid var(--edge);border-radius:20px;overflow:hidden;box-shadow:0 6px 0 rgba(0,0,0,.18);transition:transform .15s,box-shadow .15s}
+.box:hover{transform:translateY(-3px);box-shadow:0 9px 0 rgba(0,0,0,.18)}
+.box .art{display:block;aspect-ratio:16/9;border-bottom:3px solid var(--edge)}
+.box .art svg{width:100%;height:100%;display:block}
+.box .body{padding:12px 16px 14px;display:flex;flex-direction:column;gap:6px;flex:1}
+.box h3{margin:0;font-size:24px;line-height:1.15}
+.box h3 a{text-decoration:none}
+.box h3 a::after{content:"";position:absolute;inset:0}
+.box{position:relative}
+.box p{margin:0;font-size:15.5px;color:var(--muted)}
+.meta{display:flex;flex-wrap:wrap;gap:6px;margin-top:auto;padding-top:4px}
+.meta span{font-size:13px;font-weight:800;padding:2px 10px;border-radius:999px;background:light-dark(#f1e9d9,#332b22)}
+.vers{display:flex;flex-wrap:wrap;gap:6px;position:relative;z-index:2}
+.vers a{font-size:13px;font-weight:800;text-decoration:none;border:2px solid var(--edge);border-radius:999px;padding:2px 10px;background:var(--card)}
+.vers a:hover{background:#ffd23f;color:#141414}
+.none{padding:30px;text-align:center;color:var(--muted);font-weight:700;border:3px dashed light-dark(#d6c8ae,#4a4036);border-radius:20px}
+</style>
+<main>
+  <section class="shelf" id="maths">
+    <h2>Maths games</h2>
+    <p>Dice, card, domino and strategy games, plus maths tools for the whole class.</p>
+    <div class="grid" id="gMaths"></div>
+  </section>
+  <section class="shelf" id="tools">
+    <h2>Classroom tools</h2>
+    <p>Quick tools for whole-class lessons.</p>
+    <div class="grid" id="gTools"></div>
+  </section>
+  <div class="none" id="none" hidden>Nothing matches that search.</div>
+</main>
 
-  <!-- Left: student list -->
-  <div style="float:left; width:35%; padding-right:10px; box-sizing:border-box;">
-    <div style="font-size:22px; margin-bottom:6px;">Student list</div>
+<style>
+footer{border-top:3px solid var(--edge);background:light-dark(#f3e7cf,#1f1a14)}
+footer .w{max-width:1300px;margin:0 auto;padding:18px max(4vw,16px);display:flex;flex-wrap:wrap;gap:8px 24px;justify-content:space-between;font-size:14px;color:var(--muted)}
+</style>
+<footer><div class="w">
+  <span>Tip: press F11 for full screen on the whiteboard. Each game’s version buttons link straight to that version.</span>
+  <span>Animal pictures in Item Sorter: stickers from <a href="https://www.flaticon.com/">Flaticon</a>.</span>
+</div></footer>
 
-    <div id="sorterStudentListContainer"
-        style="
-          width:100%;
-          height:670px;
-          overflow-y:auto;
-          background:rgba(0,0,0,0.3);
-          padding:4px;
-          box-sizing:border-box;
-        ">
-    </div>
-
-    <div style="margin-top:10px;">
-      <input id="sorterAddName"
-             type="text"
-             placeholder="New student name"
-             style="width:60%; font-size:18px;">
-      <button id="sorterAddButton" style="font-size:18px; margin-left:5px;">Add</button>
-    </div>
-
-    <div style="margin-top:6px;">
-      <input id="sorterRemoveName"
-             type="text"
-             placeholder="Remove name"
-             style="width:60%; font-size:18px;">
-      <button id="sorterRemoveButton" style="font-size:18px; margin-left:5px;">Remove</button>
-    </div>
-
-    <div style="margin-top:10px;">
-      <button id="sorterSaveButton" style="font-size:18px;">Save list</button>
-    </div>
-  </div>
-
-  <!-- Right: group settings -->
-  <div style="float:left; width:65%; box-sizing:border-box;">
-    <div style="font-size:22px; margin-bottom:6px;">Group settings</div>
-
-    <div style="margin-bottom:8px;">
-      <label style="font-size:20px;">
-        Number of groups:
-        <input id="sorterNumGroups"
-               type="number"
-               min="1"
-               style="width:80px; font-size:20px;">
-      </label>
-    </div>
-
-    <div style="margin-bottom:8px;">
-      <label style="font-size:20px;">
-        OR group size:
-        <input id="sorterGroupSize"
-               type="number"
-               min="1"
-               style="width:80px; font-size:20px;">
-      </label>
-    </div>
-
-    <div style="margin-bottom:12px;">
-      <button id="sorterGenerateButton" style="font-size:20px; padding:6px 16px;">
-        Generate groups
-      </button>
-    </div>
-
-    <div style="clear:both;"></div>
-
-    <div style="font-size:20px; margin-top:10px; margin-bottom:4px;">
-      Groups
-    </div>
-    <div id="sorterGroupsOutput"
-         style="
-           width:100%;
-           height:520px;
-           overflow-y:auto;
-           background:rgba(0,0,0,0.4);
-           padding:8px;
-           box-sizing:border-box;
-           font-size:20px;
-         ">
-    </div>
-  </div>
-
-  <div style="clear:both;"></div>
-</div>
-
-<input type="file" id="activityLoader" accept=".json" style="display:none">
-
-<script type="module">
-  import { Engine } from "./engine.js";
-  import { MainMenuScene } from "./scenes/MainMenuScene.js";
-
-  const canvas = document.getElementById("game");
-  const engine = new Engine(canvas);
-
-  engine.setScene(new MainMenuScene());
-
-  const loader = document.getElementById("activityLoader");
-  if (loader) {
-    loader.addEventListener("change", async (e) => {
-      const file = e.target.files[0];
-      if (!file) return;
-
-      const text = await file.text();
-      const data = JSON.parse(text);
-
-      const scene = engine.scene;
-
-      if (scene && typeof scene.buildLayout === "function") {
-        scene.buildLayout(data.categories, data.items, data.title);
-        scene.hasChecked = false;
-      }
-    });
-  }
+<script>
+{
+const $=id=>document.getElementById(id);
+/* small lid illustrations, one per box */
+const ART={
+fish:`<svg viewBox="0 0 320 180"><rect width="320" height="180" fill="#1f8fd6"/><g stroke="#141414" stroke-width="4"><path d="M262 90 300 52 296 128Z" fill="#fff"/><ellipse cx="160" cy="90" rx="112" ry="66" fill="#fff"/></g><circle cx="72" cy="80" r="7" fill="#141414"/>${[0,1,2,3].map(c=>[0,1].map(r=>`<circle cx="${118+c*36}" cy="${72+r*36}" r="14" fill="#fff" stroke="#141414" stroke-width="3"/>`).join('')).join('')}<circle cx="118" cy="72" r="11" fill="#1e5bff" opacity=".7"/><circle cx="154" cy="108" r="11" fill="#ff2a2a" opacity=".7"/><circle cx="226" cy="72" r="11" fill="#1e5bff" opacity=".7"/><circle cx="40" cy="40" r="8" fill="none" stroke="#fff" stroke-width="3"/><circle cx="26" cy="62" r="5" fill="none" stroke="#fff" stroke-width="3"/></svg>`,
+path:`<svg viewBox="0 0 320 180"><rect width="320" height="180" fill="#fff4d6"/>${[['#ff9900',30,22],['#0000dd',125,22],['#66ff33',220,22],['#ff6699',220,100],['#ffff00',125,100],['#33ccff',30,100]].map(([c,x,y])=>`<rect x="${x}" y="${y}" width="70" height="60" fill="${c}" stroke="#141414" stroke-width="3"/>`).join('')}<path d="M104 52h16M199 52h16M255 86v10M215 130h-16M120 130h-16" stroke="#141414" stroke-width="6"/><circle cx="160" cy="52" r="10" fill="#ff2a2a" stroke="#141414" stroke-width="2"/><circle cx="66" cy="52" r="10" fill="#1e5bff" stroke="#141414" stroke-width="2"/></svg>`,
+board:`<svg viewBox="0 0 320 180"><rect width="320" height="180" fill="#fff4d6"/><rect x="26" y="18" width="268" height="144" fill="#141414"/>${Array.from({length:8},(_,c)=>Array.from({length:4},(_,r)=>`<rect x="${31+c*33}" y="${23+r*28}" width="29" height="24" fill="#fff"/>`).join('')+`<text x="${45.5+c*33}" y="${153}" font-family="Fredoka,sans-serif" font-weight="700" font-size="15" text-anchor="middle" fill="#fff">${c+2}</text>`).join('')}${[[4,2],[5,3],[5,1],[3,3],[6,2],[2,2]].map(([c,r],i)=>`<circle cx="${45.5+c*33}" cy="${35+r*28}" r="9" fill="${i%2?'#14c43c':'#1e5bff'}" stroke="#141414" stroke-width="2"/>`).join('')}</svg>`,
+bat:`<svg viewBox="0 0 320 180"><rect width="320" height="180" fill="#2f8f3a"/><rect y="0" width="80" height="180" fill="#3aa047"/><rect x="160" y="0" width="80" height="180" fill="#3aa047"/>${[40,100].map((y,i)=>`<rect x="${i?40:62}" y="${y}" width="190" height="44" rx="12" fill="#f7e7b4" stroke="#141414" stroke-width="4"/><rect x="${i?230:20}" y="${y+16}" width="44" height="12" rx="6" fill="#141414"/>${[0,1,2,3].map(k=>`<text x="${(i?64:86)+k*46}" y="${y+31}" font-family="Fredoka,sans-serif" font-weight="700" font-size="22" text-anchor="middle" fill="#141414">${[[12,8,5,6],[7,9,4,10]][i][k]}</text>`).join('')}`).join('')}<rect x="250" y="40" width="50" height="26" rx="5" fill="#fffef8" stroke="#141414" stroke-width="3"/><path d="M275 43v20" stroke="#141414" stroke-width="2"/><circle cx="262" cy="53" r="3" fill="#141414"/><circle cx="283" cy="48" r="3" fill="#141414"/><circle cx="292" cy="58" r="3" fill="#141414"/></svg>`,
+lucky:`<svg viewBox="0 0 320 180"><rect width="320" height="180" fill="#0f7a4a"/><rect x="40" y="18" width="144" height="144" fill="#141414"/>${Array.from({length:6},(_,c)=>Array.from({length:6},(_,r)=>`<rect x="${43+c*23.5}" y="${21+r*23.5}" width="21" height="21" fill="#fff"/>`).join('')).join('')}${[[1,1],[2,2],[3,3]].map(([c,r])=>`<circle cx="${53.5+c*23.5}" cy="${31.5+r*23.5}" r="8" fill="#ff2a2a" opacity=".75"/>`).join('')}<text x="250" y="120" font-family="Fredoka,sans-serif" font-weight="700" font-size="110" text-anchor="middle" fill="#ffd23f" stroke="#141414" stroke-width="4">7</text></svg>`,
+ten:`<svg viewBox="0 0 320 180"><rect width="320" height="180" fill="#ffd84d"/><rect x="50" y="40" width="220" height="92" fill="#141414"/>${Array.from({length:10},(_,k)=>`<rect x="${54+(k%5)*43}" y="${44+Math.floor(k/5)*43}" width="40" height="40" fill="#fff"/>${k<7?`<circle cx="${74+(k%5)*43}" cy="${64+Math.floor(k/5)*43}" r="14" fill="#e3121b"/>`:''}`).join('')}<text x="160" y="164" font-family="Fredoka,sans-serif" font-weight="600" font-size="22" text-anchor="middle" fill="#141414">7 + ? = 10</text></svg>`,
+house:`<svg viewBox="0 0 320 180"><rect width="320" height="180" fill="#fff3c4"/><path d="M0 0h320v20H0z" fill="#ffc400"/><path d="M0 20 20 0h20L20 20zM60 20 80 0h20L80 20zM120 20 140 0h20l-20 20zM180 20 200 0h20l-20 20zM240 20 260 0h20l-20 20zM300 20 320 0v0l-20 20z" fill="#141414"/>${Array.from({length:10},(_,k)=>`<rect x="${100+k*12}" y="44" width="11" height="11" fill="#ff2a2a" stroke="#000" stroke-width="1.5"/><rect x="100" y="${56+k*11}" width="11" height="10" fill="#1e5bff" stroke="#000" stroke-width="1.5"/>`).join('')}${Array.from({length:6},(_,k)=>`<rect x="208" y="${56+k*11}" width="11" height="10" fill="none" stroke="#9a9384" stroke-width="1.5" stroke-dasharray="3 2"/>`).join('')}<rect x="146" y="122" width="26" height="44" fill="#f4ead2" stroke="#9a9384" stroke-width="2"/><path d="M80 168h160" stroke="#7a5c2e" stroke-width="5"/></svg>`,
+cards:`<svg viewBox="0 0 320 180"><rect width="320" height="180" fill="#1f7a3e"/><rect x="4" y="4" width="312" height="172" fill="none" stroke="#7a4a26" stroke-width="8"/>${[0,1,2,3,4].map(k=>`<g transform="translate(${36+k*52} ${36+(k%2)*10}) rotate(${-8+k*4})"><rect width="46" height="68" rx="5" fill="${k===2?'#23307a':'#fff'}" stroke="#141414" stroke-width="2"/>${k===2?'<rect x="5" y="5" width="36" height="58" rx="3" fill="none" stroke="#c9d2ff" stroke-width="2"/>':`<text x="9" y="18" font-family="Fredoka,sans-serif" font-weight="700" font-size="15" fill="${k%2?'#d4141c':'#141414'}">${['A','3','','5','6'][k]}</text><path d="M23 30 32 42 23 54 14 42Z" fill="${k%2?'#d4141c':'#141414'}"/>`}</g>`).join('')}</svg>`,
+machine:`<svg viewBox="0 0 320 180"><defs><linearGradient id="rs" x1="0" x2="1" y1="0" y2="1"><stop offset="0" stop-color="#5b4a3a"/><stop offset=".55" stop-color="#8a4a22"/><stop offset="1" stop-color="#2fa58a"/></linearGradient></defs><rect width="320" height="180" fill="url(#rs)"/>${[[110,90,44,'#b4521f'],[190,64,34,'#c4893a'],[196,128,26,'#5a8a3a']].map(([x,y,r,c])=>`<g transform="translate(${x} ${y})"><circle r="${r}" fill="${c}" stroke="#141414" stroke-width="3"/>${Array.from({length:10},(_,k)=>`<rect x="-6" y="${-r-9}" width="12" height="12" fill="${c}" stroke="#141414" stroke-width="2" transform="rotate(${k*36})"/>`).join('')}<circle r="${r*.3}" fill="#9aa" stroke="#141414" stroke-width="2"/></g>`).join('')}<rect x="20" y="18" width="70" height="32" rx="4" fill="#111" stroke="#bbb" stroke-width="2"/><text x="55" y="42" font-family="monospace" font-size="22" text-anchor="middle" fill="#62ff8a">7</text><rect x="230" y="130" width="70" height="32" rx="4" fill="#111" stroke="#bbb" stroke-width="2"/><text x="265" y="154" font-family="monospace" font-size="22" text-anchor="middle" fill="#62ff8a">15</text><circle cx="270" cy="70" r="26" fill="#2fbf4a" stroke="#141414" stroke-width="3"/><text x="270" y="78" font-family="Fredoka,sans-serif" font-weight="700" font-size="20" text-anchor="middle" fill="#0f5a1f">GO</text></svg>`,
+groups:`<svg viewBox="0 0 320 180"><rect width="320" height="180" fill="#f4e9d6"/>${[['#e3121b',24],['#1e5bff',124],['#14a83c',224]].map(([c,x],g)=>`<rect x="${x}" y="24" width="76" height="132" rx="10" fill="#fff" stroke="#141414" stroke-width="3"/><rect x="${x}" y="24" width="76" height="26" rx="10" fill="${c}" stroke="#141414" stroke-width="3"/>${[0,1,2,3].map(k=>`<rect x="${x+10}" y="${62+k*22}" width="${56-((k+g)%3)*10}" height="10" rx="5" fill="#cdbfa8"/>`).join('')}`).join('')}</svg>`,
+sorter:`<svg viewBox="0 0 320 180"><rect width="320" height="180" fill="#0f4c75"/>${[['#ffd23f',16],['#7fe0a0',116],['#8fc8ff',216]].map(([c,x])=>`<rect x="${x}" y="16" width="88" height="86" rx="10" fill="rgba(255,255,255,.14)" stroke="rgba(255,255,255,.7)" stroke-width="3"/><rect x="${x}" y="16" width="88" height="24" rx="10" fill="${c}"/>`).join('')}${[[28,52,'dog'],[128,52,'run'],[228,52,'blue']].map(([x,y,t])=>`<rect x="${x}" y="${y}" width="64" height="30" rx="7" fill="#fff" stroke="#141414" stroke-width="3"/><text x="${x+32}" y="${y+21}" font-family="Fredoka,sans-serif" font-weight="600" font-size="17" text-anchor="middle" fill="#141414">${t}</text>`).join('')}<rect x="96" y="124" width="70" height="32" rx="7" fill="#fff" stroke="#141414" stroke-width="3" transform="rotate(-5 131 140)"/><text x="131" y="146" font-family="Fredoka,sans-serif" font-weight="600" font-size="17" text-anchor="middle" fill="#141414" transform="rotate(-5 131 140)">slowly</text><rect x="176" y="126" width="64" height="32" rx="7" fill="#fff" stroke="#141414" stroke-width="3"/><text x="208" y="148" font-family="Fredoka,sans-serif" font-weight="600" font-size="17" text-anchor="middle" fill="#141414">teacher</text></svg>`,
+holdem:`<svg viewBox="0 0 320 180"><rect width="320" height="180" fill="#2a8a4a"/><rect x="4" y="4" width="312" height="172" fill="none" stroke="#7a4a26" stroke-width="8"/>${[[60,7,'♦','#d4141c',-10],[110,9,'♠','#141414',0],[160,9,'♥','#d4141c',10]].map(([x,v,s,c,r])=>`<g transform="translate(${x} 40) rotate(${r})"><rect width="54" height="80" rx="6" fill="#fff" stroke="#141414" stroke-width="2"/><text x="10" y="20" font-family="Fredoka,sans-serif" font-weight="700" font-size="16" fill="${c}">${v}</text><text x="27" y="56" font-family="Fredoka,sans-serif" font-size="30" text-anchor="middle" fill="${c}">${s}</text></g>`).join('')}<text x="262" y="112" font-family="Fredoka,sans-serif" font-weight="700" font-size="58" text-anchor="middle" fill="#ffd23f" stroke="#141414" stroke-width="3">25</text></svg>`,
+pig:`<svg viewBox="0 0 320 180"><rect width="320" height="180" fill="#ffd6e2"/><circle cx="120" cy="96" r="58" fill="#ff9fbf" stroke="#141414" stroke-width="4"/><path d="M74 52 64 22 96 44ZM166 52l10-30-32 22Z" fill="#ff9fbf" stroke="#141414" stroke-width="4" stroke-linejoin="round"/><ellipse cx="120" cy="112" rx="26" ry="18" fill="#ff7aa6" stroke="#141414" stroke-width="4"/><circle cx="111" cy="112" r="5" fill="#141414"/><circle cx="129" cy="112" r="5" fill="#141414"/><circle cx="98" cy="80" r="6" fill="#141414"/><circle cx="142" cy="80" r="6" fill="#141414"/><rect x="208" y="56" width="74" height="74" rx="16" fill="#e0457b" stroke="#141414" stroke-width="4"/><circle cx="228" cy="76" r="7" fill="#fff"/><circle cx="262" cy="110" r="7" fill="#fff"/></svg>`,
+m100:`<svg viewBox="0 0 320 180"><rect width="320" height="180" fill="#fde7d2"/><rect x="40" y="50" width="80" height="80" rx="16" fill="#d4500f" stroke="#141414" stroke-width="4"/><text x="80" y="108" font-family="Fredoka,sans-serif" font-weight="700" font-size="46" text-anchor="middle" fill="#fff">4</text><text x="210" y="56" font-family="Fredoka,sans-serif" font-weight="600" font-size="22" text-anchor="middle" fill="#141414">4 or 40?</text><text x="214" y="128" font-family="Fredoka,sans-serif" font-weight="700" font-size="60" text-anchor="middle" fill="#d4500f" stroke="#141414" stroke-width="3">100</text></svg>`,
+multo:`<svg viewBox="0 0 320 180"><rect width="320" height="180" fill="#dcefff"/><path d="M0 130 60 100 120 120 200 90 320 115V180H0Z" fill="#7fb4e8"/><rect x="82" y="16" width="148" height="148" fill="#141414"/>${Array.from({length:25},(_,i)=>`<rect x="${86+(i%5)*28.6}" y="${20+Math.floor(i/5)*28.6}" width="25" height="25" fill="#fff"/><text x="${98.5+(i%5)*28.6}" y="${38+Math.floor(i/5)*28.6}" font-family="Fredoka,sans-serif" font-weight="600" font-size="11" text-anchor="middle" fill="#141414">${[12,6,24,9,18,4,30,8,15,36,10,20,16,5,12,25,2,18,6,24,3,12,20,8,36][i]}</text>`).join('')}${[6,7,8,9].map(i=>`<circle cx="${98.5+(i%5)*28.6}" cy="${32.5+Math.floor(i/5)*28.6}" r="10" fill="#1e5bff" opacity=".6"/>`).join('')}</svg>`,
+nasty:`<svg viewBox="0 0 320 180"><rect width="320" height="180" fill="#eef0ff"/>${['H','T','O'].map((l,i)=>`<text x="${82+i*64}" y="40" font-family="Fredoka,sans-serif" font-weight="600" font-size="18" text-anchor="middle" fill="#5b3fd1">${l}</text><rect x="${56+i*64}" y="50" width="52" height="52" rx="10" fill="#fff" stroke="#141414" stroke-width="3"/><text x="${82+i*64}" y="88" font-family="Fredoka,sans-serif" font-weight="700" font-size="32" text-anchor="middle" fill="#141414">${[6,'',1][i]}</text>`).join('')}<circle cx="268" cy="120" r="30" fill="#ffd23f" stroke="#141414" stroke-width="3"/><path d="M252 110l10 5M284 110l-10 5" stroke="#141414" stroke-width="4" stroke-linecap="round"/><path d="M254 134q14-8 28 0" stroke="#141414" stroke-width="4" fill="none" stroke-linecap="round"/><path d="M120 140h70" stroke="#5b3fd1" stroke-width="5" stroke-dasharray="8 6"/></svg>`,
+prison:`<svg viewBox="0 0 320 180"><rect width="320" height="180" fill="#3a3a3e"/>${[0,1,2,3].map(r=>`<rect x="20" y="${18+r*38}" width="30" height="32" rx="6" fill="#ffd23f"/><text x="35" y="${41+r*38}" font-family="Fredoka,sans-serif" font-weight="700" font-size="20" text-anchor="middle" fill="#141414">${r}</text><rect x="58" y="${18+r*38}" width="244" height="32" rx="6" fill="#d8d4c8"/>`).join('')}${[[1,90,'#ff7a00'],[1,116,'#1e5bff'],[2,90,'#ff7a00'],[2,116,'#ff7a00'],[2,142,'#1e5bff'],[3,90,'#1e5bff']].map(([r,x,c])=>`<circle cx="${x}" cy="${26+r*38}" r="5" fill="#f2c9a0"/><rect x="${x-7}" y="${31+r*38}" width="14" height="14" rx="2" fill="${c}"/>`).join('')}${Array.from({length:12},(_,k)=>`<rect x="${70+k*20}" y="14" width="5" height="160" fill="#141414" opacity=".6"/>`).join('')}</svg>`,
+pumpkin:`<svg viewBox="0 0 320 180"><rect width="320" height="180" fill="#ffd2b0"/><rect x="85" y="15" width="150" height="150" rx="10" fill="#5b3a1e"/>${Array.from({length:25},(_,i)=>{const x=91+(i%5)*28.8,y=21+Math.floor(i/5)*28.8;const p=i<12?'#ff8a1a':i>12?'#f6efd9':'';return `<rect x="${x}" y="${y}" width="25" height="25" rx="4" fill="#8a5a30"/>${p?`<ellipse cx="${x+12.5}" cy="${y+14}" rx="10" ry="8" fill="${p}" stroke="#2a1600" stroke-width="1.5"/><path d="M${x+12.5} ${y+6}v-3" stroke="#3d6b14" stroke-width="2"/>`:''}`}).join('')}</svg>`,
+same:`<svg viewBox="0 0 320 180"><rect width="320" height="180" fill="#ffe9cc"/>${Array.from({length:9},(_,i)=>`<rect x="${96+(i%3)*40}" y="${30+Math.floor(i/3)*40}" width="34" height="34" rx="6" fill="#fff" stroke="#141414" stroke-width="3"/><text x="${113+(i%3)*40}" y="${55+Math.floor(i/3)*40}" font-family="Fredoka,sans-serif" font-weight="700" font-size="20" text-anchor="middle" fill="#141414">${[2,6,4,5,1,6,5,5,2][i]}</text>`).join('')}${[[234,47,12],[234,87,12],[234,127,12]].map(([x,y,v])=>`<circle cx="${x}" cy="${y}" r="15" fill="none" stroke="#e3121b" stroke-width="3"/><text x="${x}" y="${y+6}" font-family="Fredoka,sans-serif" font-weight="600" font-size="15" text-anchor="middle" fill="#e3121b">${v}</text>`).join('')}</svg>`,
+frac:`<svg viewBox="0 0 320 180"><rect width="320" height="180" fill="#fbe3e3"/>${[[80,'#e3121b',3,4],[240,'#8a1fa8',2,6]].map(([x,c,a,b])=>`<text x="${x}" y="64" font-family="Fredoka,sans-serif" font-weight="700" font-size="40" text-anchor="middle" fill="#141414">${a}</text><rect x="${x-26}" y="74" width="52" height="5" fill="#141414"/><text x="${x}" y="118" font-family="Fredoka,sans-serif" font-weight="700" font-size="40" text-anchor="middle" fill="#141414">${b}</text><g transform="translate(${x-60} 136)">${Array.from({length:b},(_,i)=>`<rect x="${i*120/b}" y="0" width="${120/b}" height="22" fill="${i<a?c:'#fff'}" stroke="#141414" stroke-width="2"/>`).join('')}</g>`).join('')}<text x="160" y="96" font-family="Fredoka,sans-serif" font-weight="700" font-size="36" text-anchor="middle" fill="#141414">&gt;</text></svg>`,
+teacher:`<svg viewBox="0 0 320 180"><rect width="320" height="180" fill="#7a5230"/><rect x="12" y="12" width="296" height="156" rx="8" fill="#1f2a24"/>${[0,1,2,3,4].map(i=>`<rect x="${34+i*52}" y="56" width="44" height="44" rx="8" fill="none" stroke="#f4f1e8" stroke-width="3"/><text x="${56+i*52}" y="90" font-family="Fredoka,sans-serif" font-weight="700" font-size="28" text-anchor="middle" fill="#fff">${[9,7,'',2,''][i]}</text>`).join('')}<text x="160" y="40" font-family="Fredoka,sans-serif" font-weight="600" font-size="16" text-anchor="middle" fill="#d8e8d0">Beat the Teacher!</text><rect x="138" y="116" width="44" height="40" rx="10" fill="#fff"/><text x="160" y="146" font-family="Fredoka,sans-serif" font-weight="700" font-size="26" text-anchor="middle" fill="#141414">8</text></svg>`,
+mab:`<svg viewBox="0 0 320 180"><rect width="320" height="180" fill="#eef3ff"/><g transform="translate(36 34)"><rect width="110" height="110" fill="#ffd84d" stroke="#b8860b" stroke-width="2"/>${Array.from({length:9},(_,k)=>`<path d="M${(k+1)*11} 0v110M0 ${(k+1)*11}h110" stroke="#b8860b" stroke-width="1"/>`).join('')}</g>${[0,1,2].map(k=>`<g transform="translate(${170+k*18} 34)"><rect width="14" height="110" fill="#ffd84d" stroke="#b8860b" stroke-width="2"/>${Array.from({length:9},(_,j)=>`<path d="M0 ${(j+1)*11}h14" stroke="#b8860b" stroke-width="1"/>`).join('')}</g>`).join('')}${[0,1,2,3].map(k=>`<rect x="${240+(k%2)*20}" y="${110+Math.floor(k/2)*20}" width="16" height="16" fill="#ffd84d" stroke="#b8860b" stroke-width="2"/>`).join('')}</svg>`,
+hundred:`<svg viewBox="0 0 320 180"><rect width="320" height="180" fill="#f2f6ff"/><rect x="85" y="10" width="160" height="160" fill="#141414"/>${Array.from({length:100},(_,i)=>{const n=i+1;const c=n%4===0&&n%6===0?'#9fd9a0':n%4===0?'#ffd23f':n%6===0?'#7fd6ff':'#fff';return `<rect x="${87+(i%10)*15.8}" y="${12+Math.floor(i/10)*15.8}" width="14" height="14" fill="${c}"/>`}).join('')}</svg>`
+};
+const ACTS=[
+ {t:'Brainy Fish',href:'games/brainy-fish.html',art:'fish',tp:['add'],g:'maths',d:'Roll the die, spin the spinner (double it, double it ±1, or make 10/20) and cover the answer on the fish. Three in a row wins.',tags:['Doubles','Make 10 & 20','2–4 players'],k:'doubling near doubles bonds'},
+ {t:'Addition Paths',href:'games/number-paths.html',art:'path',tp:['add'],g:'maths',d:'Roll the dice, add up the total and move to the next coloured square if the total is on it. First to FINISH wins.',tags:['Addition','Subtraction','8 games'],k:'adding race path action double',v:[['Path 1 dots','addition-path-1-dots'],['Path 1','addition-path-1'],['Path 2','addition-path-2'],['Path 3','addition-path-3'],['Action 1','action-path-1'],['Action 2','action-path-2'],['Double Action 1','double-action-path-1'],['Double Action 2','double-action-path-2']]},
+ {t:'Clear the Board',href:'games/clear-the-board.html',art:'board',tp:['add','chance'],g:'maths',d:'Place ten counters in the columns, then roll and take one off when your total comes up. A tally shows which totals are most likely.',tags:['Addition','Chance','2 players'],k:'probability likely dice counters',v:[['1 die','one-die'],['2 dice dots','two-dice-dots'],['Words','two-dice-words'],['2 dice','two-dice'],['3 dice','three-dice'],['3 × 7–12','three-big-dice'],['Operation die','operation-die']]},
+ {t:'Hit a Winner',href:'games/hit-a-winner.html',art:'bat',tp:['add'],g:'maths',d:'Turn over a domino and call the total. Everyone else covers a matching number on their cricket bats. Cover a whole bat to win.',tags:['Dominoes','Addition','2–3 players'],k:'cricket dominoes dots',v:[['Basic','basic'],['Variation','variation']]},
+ {t:'Lucky 7 & Lucky 70',href:'games/lucky-7.html',art:'lucky',tp:['add'],g:'maths',d:'Roll, find the total and cover a matching square on the 6 × 6 grid. Three in a line wins. Seven stages, from one dot die to adding tens.',tags:['Counting on','Counting back','Tens'],k:'emergent perceptual figurative counting back seventy',v:[['Emergent','emergent'],['Perceptual 1','perceptual-1'],['Perceptual 2','perceptual-2'],['Figurative 1','figurative-1'],['Figurative 2','figurative-2'],['Counting back','counting-back'],['Lucky 70','lucky-70']]},
+ {t:'Make 10',href:'games/make-10.html',art:'ten',tp:['add'],g:'maths',d:'Roll the ten-frame die, work out how many more make 10 and cover it on your grid. First to a line wins.',tags:['Ten frames','Bonds to 10','2 players'],k:'ten frame partners subitising count dots',v:[['Make 10','make-10'],['Count the dots','count']]},
+ {t:'Tradesmen',href:'games/tradesmen.html',art:'house',tp:['pv'],g:'maths',d:'Roll and fill your ten frames with cubes. Trade each full frame for a wall or roof of your house. Roll exactly 30 to finish.',tags:['Place value','Trading tens','2–5 players'],k:'unifix cubes ten frames how many more 20 30'},
+ {t:'25 Hold’em',href:'games/25-holdem.html',art:'holdem',g:'maths',d:'Turn over a card and say the new total. If it would go past 25, subtract instead. Make exactly 25 to win the round.',tags:['Adding on','Subtracting','2–8 players'],k:'cards twenty five running total',tp:['add']},
+ {t:'Greedy Pig',href:'games/greedy-pig.html',art:'pig',g:'maths',d:'Stay standing to keep adding the rolls to your round score, but if a 2 comes up while you are standing you get nothing.',tags:['Adding','Chance','Whole class'],k:'risk stand sit die',tp:['add','chance']},
+ {t:'Make 100',href:'games/make-100.html',art:'m100',g:'maths',d:'Nine rolls. Each time, choose whether the number is ones or tens. Closest to 100 without going over wins.',tags:['Place value','Tens and ones','1–8 players'],k:'hundred ones tens',tp:['pv','add']},
+ {t:'Multo',href:'games/multo.html',art:'multo',g:'maths',d:'Fill a card with times-table answers, roll two dice, multiply and cover the answer. Four in a row wins.',tags:['Times tables','Bingo','1–4 players'],k:'multiplication products bingo',tp:['mult']},
+ {t:'The Nasty Game',href:'games/nasty-game.html',art:'nasty',g:'maths',d:'Put each roll in anyone’s hundreds, tens or ones box. Make your number big and everyone else’s small.',tags:['Place value','Strategy','2–4 players'],k:'hundreds tens ones nasty',tp:['pv','strat']},
+ {t:'Prison Break',href:'games/prison-break.html',art:'prison',g:'maths',d:'Hide 12 prisoners in cells 0 to 5. Roll two dice and find the difference to free one. Which cells are best?',tags:['Subtraction','Chance','2 players'],k:'difference subtract escape',tp:['add','chance']},
+ {t:'Pumpkin Patch',href:'games/pumpkin-patch.html',art:'pumpkin',g:'maths',d:'A two-player strategy game from the Somali people. Move one square at a time and jump to pick your opponent’s pumpkins.',tags:['Strategy','Logic','2 players'],k:'somali jump capture board game',tp:['strat']},
+ {t:'Same Sum',href:'games/same-sum.html',art:'same',g:'maths',d:'Place nine rolls in a 3 × 3 grid, then add every row, column and diagonal. Matching totals score.',tags:['Addition','Strategy','1–6 players'],k:'magic square rows columns diagonals',tp:['add','strat']},
+ {t:'Top and Bottom',href:'games/top-and-bottom.html',art:'frac',g:'maths',d:'Two teams roll and choose whether each number goes on the top or bottom of their fraction. Biggest fraction wins.',tags:['Fractions','Comparing','2 teams'],k:'numerator denominator fraction compare',tp:['frac']},
+ {t:'Beat the Teacher',href:'games/beat-the-teacher.html',art:'teacher',g:'maths',d:'Roll a 0–9 die and place each digit. Can the class make a bigger number than the teacher?',tags:['Place value','Decimals','Whole class'],k:'reject box digits thousands tenths hundredths',tp:['pv'],v:[['Whole numbers','whole'],['Decimals','decimals']]},
+ {t:'Card Flipper',href:'activities/card-flipper.html',art:'cards',tp:['add'],g:'maths',d:'Ace to 6 in four suits on a felt table. Play Race to the Goal: take a card, count on to the new total and try to land on the goal.',tags:['Cards','Running totals','2 players'],k:'playing cards race goal 84 flip'},
+ {t:'Number Machine',href:'activities/number-machine.html',art:'machine',tp:['add','mult'],g:'maths',d:'Set a secret rule, put numbers in and press GO. The in and out table helps the class work out the rule.',tags:['Function machine','Order of operations','Algebra'],k:'rule pattern input output gears secret code'},
+ {t:'Hundreds Chart',href:'activities/hundreds-chart.html',art:'hundred',g:'maths',d:'Colour numbers, show the multiples of any number, count on from any start, or find where a missing number belongs.',tags:['Number patterns','Multiples','Counting on'],k:'100 chart skip counting missing numbers grid',tp:['add','mult'],v:[['Colour','select'],['Multiples','mult'],['Count on','count'],['Missing number','missing']]},
+ {t:'Place Value Blocks',href:'games/place-value-blocks.html',art:'mab',g:'maths',d:'Base-ten blocks on a place value mat. Add, trade and break blocks, show any number, or build a target number.',tags:['Place value','MAB','Trading'],k:'mab base ten hundreds tens ones blocks',tp:['pv']},
+ {t:'Group Creator',href:'activities/group-creator.html',art:'groups',g:'tools',d:'Make random groups from saved class lists. Mark who is away, choose how many groups or how many per group, then shuffle.',tags:['Class lists','Random groups','Name picker'],k:'students teams random sorter picker'},
+ {t:'Item Sorter',href:'activities/sorter.html',art:'sorter',g:'tools',d:'Drag words or pictures into the right groups, then check, reset or solve. Make your own sorts too.',tags:['Sorting','English','Science'],k:'categories parts of speech animals states of matter landforms technology classify'}
+];
+let f='all',tp='';
+const esc=s=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;');
+function card(a){
+  return `<article class="box"><span class="art" aria-hidden="true">${ART[a.art]}</span><div class="body"><h3><a href="${a.href}">${esc(a.t)}</a></h3><p>${esc(a.d)}</p>${a.v?`<div class="vers">${a.v.map(([n,h])=>`<a href="${a.href}${h?'#'+h:''}">${esc(n)}</a>`).join('')}</div>`:''}<div class="meta">${a.tags.map(t=>`<span>${esc(t)}</span>`).join('')}</div></div></article>`;
+}
+function render(){
+  const q=$('q').value.trim().toLowerCase();
+  const ok=a=>(f==='all'||a.g===f)&&(!tp||(a.tp||[]).includes(tp))&&(!q||(a.t+' '+a.d+' '+a.tags.join(' ')+' '+a.k).toLowerCase().includes(q));
+  const m=ACTS.filter(a=>a.g==='maths'&&ok(a)),t=ACTS.filter(a=>a.g==='tools'&&ok(a));
+  $('gMaths').innerHTML=m.map(card).join('');$('gTools').innerHTML=t.map(card).join('');
+  $('maths').hidden=!m.length;$('tools').hidden=!t.length;$('none').hidden=!!(m.length||t.length);
+}
+document.querySelectorAll('[data-f]').forEach(b=>b.addEventListener('click',()=>{f=b.dataset.f;document.querySelectorAll('[data-f]').forEach(x=>x.setAttribute('aria-pressed',x===b));render()}));
+document.querySelectorAll('[data-t]').forEach(b=>b.addEventListener('click',()=>{tp=b.dataset.t;document.querySelectorAll('[data-t]').forEach(x=>x.setAttribute('aria-pressed',x===b));render()}));
+$('q').addEventListener('input',render);
+render();
+}
 </script>
-
-
-  </body>
+</body>
 </html>

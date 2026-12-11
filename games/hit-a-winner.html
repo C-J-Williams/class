@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hit a Winner</title>
+<meta name="claude:search" content="A cricket-themed domino addition game for the classroom whiteboard, for 2 or 3 players. One player turns over a domino and calls out the total of the dots; the other players each cover a matching number on one of the cricket bats on their game sheet. The first to cover a whole bat with four counters wins. Basic game uses double-six dominoes, the variation uses double-nine dominoes.">
+<link rel="stylesheet" href="../assets/fonts/fonts.css">
+<style>
+/* VOICE: sunny school cricket afternoon; bold and friendly, readable across a classroom.
+   IDEA: the photocopied game sheets of willow bats, laid on the oval beside a pile of dominoes.
+   PICTURE: the players' bat sheets, big, with the domino pile and the turned domino beside them.
+   COLOUR and TYPE: oval green ground, willow cream bats with black handles, cricket-ball red accent; Fredoka + Comic Neue numbers.
+   LAYOUT: title and options, then domino panel + sheets; stacks to pile, then sheets on phones. */
+:root{color-scheme:light dark;--bg:light-dark(#2f8f3a,#0f2a14);--bg2:light-dark(#3aa047,#133619);--ink:light-dark(#1c1a17,#f3efe6);--card:light-dark(#fffdf6,#1f2a1f);--muted:light-dark(#5d5a4f,#b9c4b2);--edge:#141414;--willow:#f7e7b4;--red:#c8102e}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;color:var(--ink);font:17px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip;min-height:100vh;background:repeating-linear-gradient(90deg,var(--bg) 0 90px,var(--bg2) 90px 180px)}
+button{font:inherit;cursor:pointer;color:inherit}
+button:focus-visible{outline:3px solid #ffd23f;outline-offset:3px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<a href="../index.html" style="display:inline-flex;align-items:center;gap:6px;margin:10px max(4vw,14px) 0;padding:6px 14px;min-height:40px;border-radius:999px;background:#fff;color:#141414;border:2px solid #141414;font:800 15px/1.6 Nunito,system-ui,sans-serif;text-decoration:none;position:relative;z-index:5">← All activities</a>
+
+
+<style>
+header{display:flex;flex-wrap:wrap;align-items:center;gap:12px 18px;padding:16px max(4vw,14px) 8px;max-width:1500px;margin:0 auto}
+header h1{margin:0;font:700 clamp(32px,5vw,48px)/1.05 Fredoka,sans-serif;color:#fff;text-shadow:0 3px 0 rgba(0,0,0,.3)}
+.seg{display:flex;flex-wrap:wrap;gap:4px;background:rgba(0,0,0,.25);border-radius:999px;padding:4px}
+.seg button{border:0;border-radius:999px;padding:8px 14px;min-height:44px;background:transparent;color:#fff;font-weight:800;line-height:1.15;text-align:left}
+.seg button small{display:block;font-weight:600;font-size:12px;opacity:.85}
+.seg button[aria-pressed=true]{background:#fff;color:#14421b}
+.sp{flex:1}
+</style>
+<header>
+  <h1>Hit a Winner!</h1>
+  <div class="seg" role="group" aria-label="Game">
+    <button data-mode="basic" aria-pressed="true">Basic game<small>double-6 dominoes, 1–12</small></button>
+    <button data-mode="var" aria-pressed="false">Variation<small>double-9 dominoes, 5–18</small></button>
+  </div>
+  <div class="sp"></div>
+  <div class="seg" role="group" aria-label="Players">
+    <button data-np="2" aria-pressed="true">2 players</button>
+    <button data-np="3" aria-pressed="false">3 players</button>
+  </div>
+</header>
+
+<style>
+main{display:grid;grid-template-columns:minmax(0,280px) minmax(0,1fr);gap:18px;padding:8px max(4vw,14px) 24px;max-width:1500px;margin:0 auto;align-items:start}
+.card{background:var(--card);border:4px solid var(--edge);border-radius:22px;padding:14px;box-shadow:0 6px 0 rgba(0,0,0,.25)}
+.side{display:grid;gap:14px;position:sticky;top:10px}
+.turn{font:600 22px/1.2 Fredoka,sans-serif;display:flex;gap:10px;align-items:center}
+.turn .dot{width:28px;height:28px;border-radius:50%;border:3px solid #000;flex:none}
+.hint{margin:6px 0 0;color:var(--muted);font-weight:600;font-size:15px}
+.table{display:grid;justify-items:center;gap:10px}
+.pile{position:relative;width:120px;height:70px;border:0;background:none;padding:0}
+.pile span{position:absolute;inset:0;border-radius:12px;background:linear-gradient(145deg,#2b2b2b,#0c0c0c);border:3px solid #000;box-shadow:inset 0 0 0 3px #3d3d3d}
+.pile span:nth-child(2){transform:translate(5px,-5px)}.pile span:nth-child(3){transform:translate(10px,-10px)}
+.pile:disabled{opacity:.5;cursor:default}
+.domino{width:min(100%,220px);height:auto;display:block;filter:drop-shadow(0 6px 0 rgba(0,0,0,.3))}
+.domino.flip{animation:flip .45s ease-out}
+@keyframes flip{0%{transform:rotateY(90deg)}100%{transform:none}}
+.left{font-size:14px;color:var(--muted);font-weight:700}
+.total{font:600 26px/1.2 Fredoka,sans-serif;min-height:1.3em;text-align:center}
+.btn{border:0;border-radius:14px;padding:10px 16px;min-height:46px;font-weight:800;background:#ffd23f;color:#3a2a00;box-shadow:0 4px 0 #b89300}
+.btn.alt{background:light-dark(#ece6d4,#2d3a2c);color:var(--ink);box-shadow:0 4px 0 light-dark(#c4bb9f,#121a12)}
+.btn:disabled{opacity:.45;cursor:default}
+.btns{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.win{font:700 26px/1.2 Fredoka,sans-serif;text-align:center;background:#ffd23f;color:#3a2a00;border-radius:16px;padding:12px;border:4px solid var(--edge)}
+@media(max-width:820px){main{grid-template-columns:minmax(0,1fr)}.side{position:static}}
+</style>
+<main>
+  <aside class="side">
+    <div class="win" id="win" hidden></div>
+    <section class="card" aria-live="polite">
+      <div class="turn"><span class="dot" id="dot"></span><span id="who"></span></div>
+      <p class="hint" id="hint"></p>
+    </section>
+    <section class="card table">
+      <button class="pile" id="pile" aria-label="Turn over a domino"><span></span><span></span><span></span></button>
+      <div class="left" id="left"></div>
+      <div id="dom"></div>
+      <div class="total" id="total"></div>
+      <div class="btns">
+        <button class="btn alt" id="show" disabled>Show total</button>
+        <button class="btn" id="next" disabled>Next turn</button>
+      </div>
+    </section>
+    <section class="card btns">
+      <button class="btn alt" id="undo">Undo</button>
+      <button class="btn alt" id="newgame">New game</button>
+    </section>
+  </aside>
+
+<style>
+.sheets{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));gap:16px}
+.sheet{transition:opacity .2s;container-type:inline-size}
+.sheet.picker{opacity:.55}
+.sheet h2{margin:0 0 8px;font:600 22px/1.2 Fredoka,sans-serif;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.sheet h2 .dot{width:24px;height:24px;border-radius:50%;border:3px solid #000}
+.sheet h2 em{font-style:normal;font-size:15px;font-family:Nunito,sans-serif;font-weight:800;padding:2px 10px;border-radius:999px;background:light-dark(#ece6d4,#2d3a2c)}
+.sheet h2 em.go{background:#ffd23f;color:#3a2a00}
+.sheet h2 em.done{background:#bde8c3;color:#14421b}
+.bats{display:grid;grid-template-columns:1fr 1fr;gap:10px 6px}
+.bat{display:flex;align-items:center}
+.bat.r{flex-direction:row-reverse}
+.handle{width:max(18px,9%);height:11px;background:#111;border-radius:6px;flex:none}
+.blade{flex:1;display:grid;grid-template-columns:repeat(4,1fr);background:var(--willow);border:3px solid var(--edge);border-radius:12px;padding:4px 0;color:#1c1a17}
+.bat.win .blade{background:#ffd23f;box-shadow:0 0 0 4px var(--red)}
+.num{position:relative;border:0;background:none;padding:4px 0;min-height:44px;font:700 clamp(15px,5.4cqi,28px)/1 "Comic Neue",Fredoka,sans-serif;border-radius:8px;color:#1c1a17}
+.can .num:not(.cov):hover{background:rgba(0,0,0,.08)}
+.num.cov::after{content:"";position:absolute;inset:50% auto auto 50%;width:min(36px,90%);aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;background:var(--pc);opacity:.62;border:2px solid #000}
+.num.miss{animation:shake .35s}
+@keyframes shake{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+.cant{margin-top:10px;width:100%}
+</style>
+  <section class="sheets" id="sheets" aria-label="Game sheets"></section>
+</main>
+
+<style>
+.rules{max-width:1500px;margin:0 auto;padding:0 max(4vw,14px) 40px}
+.rules details{background:var(--card);border:4px solid var(--edge);border-radius:22px;padding:14px 18px}
+.rules summary{font:600 20px Fredoka,sans-serif;cursor:pointer}
+.rules p,.rules li{max-width:72ch}
+</style>
+<section class="rules">
+  <details>
+    <summary>How to play</summary>
+    <p><b>Players:</b> 2 or 3. <b>Object:</b> to cover a bat with 4 counters.</p>
+    <p><b>Basic game:</b> double-6 dominoes (range 1–12). <b>Variation:</b> double-9 dominoes, using only those with a 5-dot pattern or larger on at least one end (range 5–18).</p>
+    <ol>
+      <li>The dominoes are face down in a pile.</li>
+      <li>Taking turns, one player picks up a domino and calls out the total of the dots. The other players each cover one matching numeral on one of their bats.</li>
+      <li>If no matching numeral is left, that player can’t place a counter this time.</li>
+      <li>Play continues until someone covers a whole bat.</li>
+    </ol>
+    <p><b>On the whiteboard:</b> the picker taps the pile. Each other player taps a matching number on their own sheet, or <i>Can’t cover</i> if none is left. When everyone has had a go, tap <i>Next turn</i>.</p>
+  </details>
+</section>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const SHEETS={
+  basic:[[12,1,8,5],[6,3,7,9],[9,4,7,6],[10,2,7,5],[7,6,10,8],[8,10,5,10],[4,11,6,10],[10,9,8,2],[3,8,6,9],[8,10,3,9],[8,4,9,10],[7,4,9,12]],
+  var:[[12,11,8,5],[6,13,17,9],[9,14,17,16],[10,12,7,15],[7,6,10,8],[18,10,15,10],[14,11,16,6],[10,15,8,12],[13,8,16,9],[8,10,13,9],[8,14,9,10],[7,14,9,12]]
+};
+const PL=[{n:'Blue',c:'#1e5bff'},{n:'Red',c:'#ff2a2a'},{n:'Yellow',c:'#ffcc00'}];
+const PIP={0:[],1:[4],2:[0,8],3:[0,4,8],4:[0,2,6,8],5:[0,2,4,6,8],6:[0,2,3,5,6,8],7:[0,2,3,4,5,6,8],8:[0,1,2,3,5,6,7,8],9:[0,1,2,3,4,5,6,7,8]};
+let S;
+
+function set(mode){const d=[];const top=mode==='basic'?6:9;for(let a=0;a<=top;a++)for(let b=a;b<=top;b++)if(mode==='basic'||Math.max(a,b)>=5)d.push([a,b]);return d}
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+function fresh(mode,np){S={mode,np,picker:0,pile:shuffle(set(mode)),dom:null,shown:false,cov:Array.from({length:np},()=>SHEETS[mode].map(b=>b.map(()=>false))),acted:Array(np).fill(false),winner:null,winBat:null,hist:[]}}
+const total=()=>S.dom?S.dom[0]+S.dom[1]:null;
+const others=()=>[...Array(S.np).keys()].filter(p=>p!==S.picker);
+const canCover=p=>SHEETS[S.mode].some((b,bi)=>b.some((v,k)=>v===total()&&!S.cov[p][bi][k]));
+function snap(){S.hist.push(JSON.stringify({cov:S.cov,acted:S.acted,winner:S.winner,winBat:S.winBat,picker:S.picker,dom:S.dom,pile:S.pile,shown:S.shown}))}
+
+function dominoSVG([a,b]){
+  const half=(n,x)=>PIP[n].map(k=>`<circle cx="${x+18+(k%3)*22}" cy="${18+Math.floor(k/3)*22}" r="7.5" fill="#111"/>`).join('');
+  return `<svg class="domino${reduce?'':' flip'}" viewBox="-4 -4 168 88" role="img" aria-label="Domino ${a} and ${b}"><rect x="0" y="0" width="160" height="80" rx="12" fill="#fffef8" stroke="#111" stroke-width="4"/><line x1="80" y1="8" x2="80" y2="72" stroke="#111" stroke-width="3"/>${half(a,4)}${half(b,84)}</svg>`;
+}
+function render(){
+  document.querySelectorAll('[data-mode]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.mode===S.mode));
+  document.querySelectorAll('[data-np]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.np===S.np));
+  const P=PL[S.picker],t=total(),ot=others();
+  $('dot').style.background=P.c;
+  $('who').textContent=S.winner!=null?`${PL[S.winner].n} hits a winner!`:`${P.n} picks a domino`;
+  $('left').textContent=`${S.pile.length} dominoes left in the pile`;
+  $('pile').disabled=S.dom!=null||S.winner!=null;
+  $('total').textContent=S.shown&&t!=null?`${S.dom[0]} + ${S.dom[1]} = ${t}`:'';
+  $('show').disabled=t==null||S.shown||S.winner!=null;
+  const allDone=ot.every(p=>S.acted[p]);
+  $('next').disabled=t==null||S.winner!=null||!allDone;
+  let h;
+  if(S.winner!=null)h='Press New game to play again.';
+  else if(t==null)h=`${P.n}, tap the pile to turn over a domino.`;
+  else if(!allDone)h=`${P.n}, call out the total. ${ot.filter(p=>!S.acted[p]).map(p=>PL[p].n).join(' and ')}: cover a matching number.`;
+  else h='Everyone has had a go. Tap Next turn.';
+  if(!/^(Not |Look )/.test($('hint').textContent)||t==null||allDone)$('hint').textContent=h;
+  $('win').hidden=S.winner==null;if(S.winner!=null)$('win').textContent=`${PL[S.winner].n} covers a whole bat!`;
+  $('sheets').innerHTML=[...Array(S.np).keys()].map(p=>{
+    const can=t!=null&&p!==S.picker&&!S.acted[p]&&S.winner==null;
+    let tag=p===S.picker&&S.winner==null&&t!=null?'<em>Picking</em>':can?'<em class="go">Your go</em>':S.acted[p]&&t!=null&&p!==S.picker?'<em class="done">Done</em>':'';
+    const bats=SHEETS[S.mode].map((b,bi)=>`<div class="bat ${bi%2?'r':''}${S.winner===p&&S.winBat===bi?' win':''}"><span class="handle"></span><div class="blade">${b.map((v,k)=>`<button class="num${S.cov[p][bi][k]?' cov':''}" data-p="${p}" data-b="${bi}" data-k="${k}" ${can?'':'tabindex="-1"'} aria-label="${v}${S.cov[p][bi][k]?', covered':''}">${v}</button>`).join('')}</div></div>`).join('');
+    return `<article class="card sheet${p===S.picker&&t!=null&&S.winner==null?' picker':''}${can?' can':''}" style="--pc:${PL[p].c}"><h2><span class="dot" style="background:${PL[p].c}"></span>${PL[p].n}’s sheet ${tag}</h2><div class="bats">${bats}</div>${can?`<button class="btn alt cant" data-cant="${p}">Can’t cover</button>`:''}</article>`;
+  }).join('');
+}
+function draw(){
+  if(S.dom||S.winner!=null)return;
+  snap();
+  if(!S.pile.length)S.pile=shuffle(set(S.mode));
+  S.dom=S.pile.pop();S.shown=false;S.acted=Array(S.np).fill(false);
+  $('dom').innerHTML=dominoSVG(S.dom);$('hint').textContent='';render();
+}
+function cover(btn){
+  const p=+btn.dataset.p,bi=+btn.dataset.b,k=+btn.dataset.k,v=SHEETS[S.mode][bi][k];
+  if(S.dom==null||p===S.picker||S.acted[p]||S.winner!=null||S.cov[p][bi][k])return;
+  if(v!==total()){$('hint').textContent=`Not ${v}, ${PL[p].n}. Count the dots again.`;btn.classList.remove('miss');void btn.offsetWidth;btn.classList.add('miss');return}
+  snap();S.cov[p][bi][k]=true;S.acted[p]=true;
+  if(S.cov[p][bi].every(Boolean)){S.winner=p;S.winBat=bi}
+  $('hint').textContent='';render();
+}
+function cant(p){
+  if(canCover(p)){$('hint').textContent=`Look again, ${PL[p].n}. There is a ${total()} you can still cover.`;return}
+  snap();S.acted[p]=true;$('hint').textContent='';render();
+}
+function next(){S.dom=null;S.shown=false;S.picker=(S.picker+1)%S.np;$('dom').innerHTML='';render()}
+
+$('pile').addEventListener('click',draw);
+$('show').addEventListener('click',()=>{S.shown=true;render()});
+$('next').addEventListener('click',next);
+$('sheets').addEventListener('click',e=>{const c=e.target.closest('[data-cant]');if(c)return cant(+c.dataset.cant);const n=e.target.closest('.num');if(n)cover(n)});
+$('newgame').addEventListener('click',()=>{fresh(S.mode,S.np);$('dom').innerHTML='';render()});
+$('undo').addEventListener('click',()=>{const h=S.hist.pop();if(!h)return;Object.assign(S,JSON.parse(h));$('dom').innerHTML=S.dom?dominoSVG(S.dom):'';$('hint').textContent='';render()});
+document.querySelectorAll('[data-mode]').forEach(b=>b.addEventListener('click',()=>{fresh(b.dataset.mode,S.np);location.hash=b.dataset.mode==='var'?'variation':'basic';$('dom').innerHTML='';render()}));
+document.querySelectorAll('[data-np]').forEach(b=>b.addEventListener('click',()=>{fresh(S.mode,+b.dataset.np);$('dom').innerHTML='';render()}));
+fresh(location.hash==='#variation'?'var':'basic',2);render();
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Make 100</title>
+<meta name="description" content="Make 100: after each of nine rolls, every player decides whether the number is ones or tens. Closest to 100 without going over wins.">
+<link rel="stylesheet" href="../assets/fonts/fonts.css">
+<link rel="stylesheet" href="../assets/kit.css">
+<style>
+/* VOICE: tense countdown to 100. IDEA: a score pad on a workbench, one column per player.
+   PICTURE: the score pad with nine rolls and the tens-or-ones choice glowing on the current row. */
+:root{--bg:light-dark(#fde7d2,#24170e);--acc:#d4500f;--acc2:#ffd23f}
+.top3{display:flex;flex-wrap:wrap;gap:18px;align-items:center}
+.top3 .die{width:110px;height:110px;font-size:52px;cursor:pointer}
+.big{font:700 clamp(30px,4vw,46px)/1.1 Fredoka,sans-serif}
+.pad{overflow-x:auto;margin-top:16px}
+table{border-collapse:collapse;width:100%;min-width:max-content}
+th,td{border:2px solid var(--edge);padding:6px 8px;text-align:center}
+thead th{background:var(--acc);color:#fff;font:600 20px Fredoka,sans-serif}
+tbody th{background:var(--soft);font-weight:800;width:3.4em}
+td{background:var(--card);font:600 24px Fredoka,sans-serif;min-width:150px;height:56px}
+tr.cur td{background:light-dark(#fff6d6,#3a3010)}
+td .ch{display:flex;gap:6px;justify-content:center}
+td .ch button{border:2px solid var(--edge);border-radius:10px;background:var(--card);font:600 20px Fredoka,sans-serif;padding:4px 10px;min-height:44px;min-width:58px}
+td .ch button:hover{background:var(--acc2)}
+tfoot td{font-weight:800;background:var(--soft)}
+td.over{color:#c4141c}
+td.best{background:var(--acc2)!important;color:#2a1d00}
+textarea{width:100%;min-height:96px;border:3px solid var(--edge);border-radius:12px;padding:8px;background:var(--card)}
+</style>
+</head>
+<body>
+<header class="top"><a class="home" href="../index.html">← All activities</a><h1>Make 100</h1></header>
+<div class="wrap layout">
+  <main class="box">
+    <div class="top3">
+      <button class="die red" id="die" aria-label="Roll the die">?</button>
+      <div><div class="big" id="rollLab">Roll 1 of 9</div><p class="hint" id="hint" style="margin:0">Roll the die. Each player chooses whether it is ones or tens.</p></div>
+    </div>
+    <div class="btns" style="margin-top:12px"><button class="btn main" id="roll">Roll</button><button class="btn" id="tot">Show totals</button><button class="btn" id="undo">Undo</button></div>
+    <div class="pad"><table id="pad"></table></div>
+  </main>
+  <aside class="side">
+    <div class="win" id="win" hidden></div>
+    <section class="box"><h2>Settings</h2>
+      <span class="lab">Players (one per line)</span>
+      <textarea id="names">Player 1
+Player 2</textarea>
+      <span class="lab">Die</span>
+      <div class="seg" id="dieSeg"><button data-d="6">1–6</button><button data-d="9">1–9</button></div>
+      <span class="lab">Die shows</span>
+      <div class="seg" id="faceSeg"><button data-f="num">1 2 3</button><button data-f="dots">Dots</button></div>
+      <button class="btn main" id="newGame" style="margin-top:12px;width:100%">New game</button>
+    </section>
+  </aside>
+</div>
+<div class="wrap rules"><details><summary>How to play</summary>
+<p>Each player has a game sheet. The die on the board is rolled. Each player chooses whether the number is to be a unit or a ten: if a 2 is rolled they can choose a score of 2 or 20.</p>
+<p>The person closest to 100 without going over after the nine rolls wins.</p>
+</details></div>
+<script src="../assets/kit.js"></script>
+<script>
+{
+const {$,esc}=K;const N=9;
+let P=[],r=-1,cur=null,showT=false,hist=[],rolling=false,dieMax=K.store.get('m100die',6),face=K.store.get('m100face','num');
+function newGame(){const n=$('names').value.split('\n').map(s=>s.trim()).filter(Boolean).slice(0,8);P=(n.length?n:['Player 1']).map(n=>({n,v:Array(N).fill(null)}));r=-1;cur=null;hist=[];showT=false;$('die').innerHTML='?';$('win').hidden=true;render()}
+const sum=p=>p.v.reduce((a,b)=>a+(b||0),0);
+const allChose=()=>r<0||P.every(p=>p.v[r]!=null);
+function render(){
+  const end=r===N-1&&allChose();
+  $('rollLab').textContent=end?'All nine rolls done':`Roll ${Math.min(r+2,N)} of ${N}`;
+  if(r>=0&&!allChose())$('rollLab').textContent=`Roll ${r+1} of ${N}: a ${cur}`;
+  $('roll').disabled=rolling||!allChose()||end;$('die').disabled=$('roll').disabled;$('undo').disabled=!hist.length;
+  $('tot').textContent=showT?'Hide totals':'Show totals';
+  const best=end?Math.max(...P.map(sum).filter(s=>s<=100),-1):null;
+  $('pad').innerHTML=`<thead><tr><th></th>${P.map(p=>`<th>${esc(p.n)}</th>`).join('')}</tr></thead><tbody>${Array.from({length:N},(_,i)=>`<tr class="${i===r&&!allChose()?'cur':''}"><th>${i+1}</th>${P.map((p,j)=>`<td>${p.v[i]!=null?p.v[i]:i===r&&cur!=null?`<span class="ch"><button data-p="${j}" data-m="1" aria-label="${esc(p.n)}: ${cur} ones">${cur}</button><button data-p="${j}" data-m="10" aria-label="${esc(p.n)}: ${cur} tens">${cur*10}</button></span>`:''}</td>`).join('')}</tr>`).join('')}</tbody><tfoot><tr><th>Total</th>${P.map(p=>{const s=sum(p);return `<td class="${end&&s>100?'over':''}${end&&s===best?' best':''}">${showT||end?s:'?'}</td>`}).join('')}</tr></tfoot>`;
+  document.querySelectorAll('[data-d]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.d===dieMax));
+  document.querySelectorAll('[data-f]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.f===face));
+  if(end){$('win').hidden=false;const w=P.filter(p=>sum(p)===best);$('win').textContent=best<0?'Everyone went over 100!':`${w.map(p=>p.n).join(' and ')} ${w.length>1?'are':'is'} closest to 100 with ${best}!`;$('hint').textContent='Game over. Totals over 100 are shown in red.'}
+}
+function roll(){if($('roll').disabled)return;rolling=true;render();K.roll([$('die')],[K.range(1,dieMax)],[face],([v])=>{rolling=false;r++;cur=v;$('hint').textContent='Each player taps ones or tens on their column.';render()})}
+$('pad').addEventListener('click',e=>{const b=e.target.closest('[data-p]');if(!b)return;const p=P[+b.dataset.p];if(p.v[r]!=null)return;hist.push([+b.dataset.p,r]);p.v[r]=cur*+b.dataset.m;if(allChose())$('hint').textContent=r===N-1?'':'Everyone has chosen. Roll again.';render()});
+$('undo').addEventListener('click',()=>{const h=hist.pop();if(!h)return;P[h[0]].v[h[1]]=null;$('win').hidden=true;render()});
+$('roll').addEventListener('click',roll);$('die').addEventListener('click',roll);
+$('tot').addEventListener('click',()=>{showT=!showT;render()});
+$('newGame').addEventListener('click',newGame);
+$('dieSeg').addEventListener('click',e=>{const b=e.target.closest('[data-d]');if(b){dieMax=+b.dataset.d;K.store.set('m100die',dieMax);render()}});
+$('faceSeg').addEventListener('click',e=>{const b=e.target.closest('[data-f]');if(b){face=b.dataset.f;K.store.set('m100face',face);render()}});
+newGame();
+}
+</script>
+</body>
+</html>

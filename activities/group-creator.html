@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Group Creator</title>
+<meta name="description" content="Make random student groups from a saved class list: mark who is away, choose the number of groups or the group size, and shuffle.">
+<link rel="stylesheet" href="../assets/fonts/fonts.css">
+<style>
+/* VOICE: friendly classroom organiser; tidy and quick.
+   IDEA: name tags pinned on a cork noticeboard, sorted into coloured team cards.
+   PICTURE: the groups themselves, big coloured cards of names.
+   COLOUR and TYPE: cork-warm ground, white tags, six team colours; Fredoka + Nunito.
+   LAYOUT: class list left, settings + groups right; stacks on narrow screens. */
+:root{color-scheme:light dark;--bg:light-dark(#f4e9d6,#1a1611);--ink:light-dark(#1c1a17,#f3ece0);--card:light-dark(#fffdf8,#26211b);--muted:light-dark(#62584b,#c4b6a0);--edge:#141414;--acc:#1e5bff}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:Fredoka,Nunito,sans-serif}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--acc);outline-offset:3px}
+.home{display:inline-flex;align-items:center;gap:6px;font-weight:800;color:inherit;text-decoration:none;padding:8px 14px;border-radius:999px;border:3px solid currentColor;min-height:44px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;padding:12px max(3vw,14px);max-width:1500px;margin:0 auto}
+header h1{margin:0;font-size:clamp(30px,4vw,44px);line-height:1.05}
+</style>
+<header>
+  <a class="home" href="../index.html">← All activities</a>
+  <h1>Group Creator</h1>
+</header>
+
+<style>
+main{display:grid;grid-template-columns:minmax(0,340px) minmax(0,1fr);gap:18px;padding:0 max(3vw,14px) 30px;max-width:1500px;margin:0 auto;align-items:start}
+.box{background:var(--card);border:3px solid var(--edge);border-radius:20px;padding:14px}
+.box h2{margin:0 0 8px;font-size:20px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.btn{border:0;border-radius:14px;padding:8px 14px;min-height:44px;font-weight:800;background:light-dark(#efe7d8,#3a3027);box-shadow:0 4px 0 light-dark(#c9bca5,#120e0a)}
+.btn.main{background:var(--acc);color:#fff;box-shadow:0 4px 0 #0a2f99}
+.btn.sm{min-height:36px;padding:4px 10px;font-size:14px}
+.btns{display:flex;flex-wrap:wrap;gap:8px}
+select,input[type=number],textarea,input[type=text]{border:3px solid var(--edge);border-radius:12px;padding:6px 10px;background:var(--card);min-height:44px}
+.cls{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.cls select{flex:1 1 100%}
+.cls .btn{flex:1}
+.list{max-height:min(52vh,560px);overflow:auto;display:flex;flex-wrap:wrap;gap:6px;padding:2px}
+.tag{display:inline-flex;align-items:center;gap:2px;border:2px solid var(--edge);border-radius:10px;background:light-dark(#fff,#2f2922);font-weight:700;font-size:16px;padding:0 0 0 10px;min-height:40px}
+.tag button{border:0;background:none;padding:0 8px;min-height:38px}
+.tag .nm{padding:0;font-weight:700}
+.tag.away{opacity:.45;text-decoration:line-through;border-style:dashed}
+.tag .x{color:var(--muted);font-size:18px}
+.count{font-size:15px;color:var(--muted);font-weight:700}
+textarea{width:100%;min-height:76px;resize:vertical;margin-top:10px}
+.hint{font-size:14px;color:var(--muted);margin:6px 0 0}
+@media(max-width:860px){main{grid-template-columns:minmax(0,1fr)}}
+</style>
+<main>
+  <aside class="box">
+    <h2>Class list <span class="count" id="count"></span></h2>
+    <div class="cls">
+      <select id="cls" aria-label="Choose a class"></select>
+      <button class="btn sm" id="newCls">New</button>
+      <button class="btn sm" id="renCls">Rename</button>
+      <button class="btn sm" id="delCls">Delete</button>
+    </div>
+    <div class="list" id="list"></div>
+    <p class="hint">Tap a name to mark them away. Tap × to remove them from the class.</p>
+    <textarea id="add" placeholder="Add names: one per line, or separated by commas"></textarea>
+    <div class="btns" style="margin-top:8px">
+      <button class="btn" id="addBtn">Add names</button>
+      <button class="btn" id="allHere">Everyone here</button>
+      <button class="btn" id="az">Sort A–Z</button>
+    </div>
+    <div class="carry">
+      <h2 style="margin:16px 0 4px;font-size:20px">Take your classes with you</h2>
+      <p class="hint" style="margin:0 0 8px">Save your classes to a file on your USB stick or school drive, then open that file on any classroom computer.</p>
+      <label class="lab" for="pw">Password (optional, recommended for a USB stick)</label>
+      <input class="txt" id="pw" type="password" autocomplete="off" placeholder="Leave blank for no password">
+      <div class="btns" style="margin-top:8px">
+        <button class="btn main" id="saveFile">Save classes to a file</button>
+        <button class="btn" id="openFile">Open a class file</button>
+        <input type="file" id="fileIn" accept=".json,application/json" hidden>
+      </div>
+      <p class="hint" id="fileMsg" aria-live="polite"></p>
+      <span class="lab">Names on screen</span>
+      <div class="seg" id="nameSeg"><button data-nm="full">Full names</button><button data-nm="short">First name + initial</button></div>
+      <button class="btn" id="wipe" style="margin-top:10px;width:100%">Clear all classes from this computer</button>
+    </div>
+  </aside>
+
+<style>
+.right{display:grid;gap:16px}
+.set{display:flex;flex-wrap:wrap;align-items:center;gap:12px}
+.seg{display:flex;background:light-dark(#efe7d8,#3a3027);border-radius:999px;padding:4px;gap:4px}
+.seg button{border:0;border-radius:999px;padding:8px 14px;min-height:40px;background:transparent;font-weight:800}
+.seg button[aria-pressed=true]{background:var(--edge);color:#fff}
+.step{display:flex;align-items:center;gap:6px}
+.step input{width:84px;text-align:center;font:700 26px Fredoka,sans-serif}
+.step .btn{min-width:44px;padding:4px}
+.go{font:600 22px Fredoka,sans-serif;padding:10px 26px}
+.groups{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,220px),1fr));gap:14px}
+.g{border:3px solid var(--edge);border-radius:18px;overflow:hidden;background:var(--card);animation:pop .35s both}
+.g h3{margin:0;padding:8px 14px;font:600 22px Fredoka,sans-serif;color:#fff;display:flex;justify-content:space-between}
+.g h3 small{font:800 14px Nunito,sans-serif;opacity:.9;align-self:center}
+.g ul{list-style:none;margin:0;padding:10px 14px;font:600 clamp(18px,1.8vw,24px)/1.45 Fredoka,sans-serif}
+@keyframes pop{from{transform:translateY(10px) scale(.96);opacity:0}}
+.empty{color:var(--muted);font-weight:700;padding:30px;text-align:center;border:3px dashed light-dark(#cdbfa8,#4a4036);border-radius:18px}
+.carry .txt{width:100%;border:3px solid var(--edge);border-radius:12px;padding:6px 10px;min-height:44px;background:var(--card)}
+.lab{font-weight:800;font-size:14px;color:var(--muted);margin:10px 0 4px;display:block}
+.seg{display:flex;flex-wrap:wrap;gap:4px;background:light-dark(#efe7d8,#3a3027);border-radius:14px;padding:4px}
+.seg button{flex:1;border:0;border-radius:10px;padding:6px 10px;min-height:40px;background:transparent;font-weight:800}
+.seg button[aria-pressed=true]{background:var(--edge);color:#fff}
+.pick{font:700 clamp(30px,5vw,56px)/1.1 Fredoka,sans-serif;text-align:center;padding:16px;border-radius:16px;background:#ffd84d;color:#2a1d00;margin-top:10px}
+</style>
+  <section class="right">
+    <div class="box">
+      <div class="set">
+        <div class="seg" role="group" aria-label="Group by">
+          <button data-mode="count" aria-pressed="true">Number of groups</button>
+          <button data-mode="size" aria-pressed="false">People per group</button>
+        </div>
+        <div class="step"><button class="btn" id="dn" aria-label="Fewer">−</button><input type="number" id="n" min="1" value="5" aria-label="How many"><button class="btn" id="up" aria-label="More">+</button></div>
+        <button class="btn main go" id="make">Make groups</button>
+        <button class="btn" id="copy" disabled>Copy groups</button>
+        <button class="btn" id="pickBtn">Pick a name</button>
+      </div>
+      <p class="hint" id="preview"></p>
+      <div class="pick" id="pick" hidden aria-live="polite"></div>
+    </div>
+    <div class="groups" id="groups"><div class="empty">Your groups will appear here.</div></div>
+  </section>
+</main>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const SAMPLE=`Liam Turner,Ava Patel,Noah Williams,Isla Thompson,Jack Nguyen,Mia Robinson,Oliver Brown,Chloe Singh,Ethan Walker,Ruby Campbell,Lucas Martin,Harper Wilson,Mason Taylor,Zara Ahmed,Henry Johnson,Sophie Clark,Elijah Evans,Grace Hall,Oscar Davis,Scarlett Lewis,Benjamin Young,Ella Scott,Archer King,Matilda Green,Caleb Wright,Hannah Baker`.split(',');
+const COLS=['#e3121b','#1e5bff','#14a83c','#ff8a00','#8a1fa8','#0aa5b5','#d4207f','#6b4f2a','#2e3a8c','#7a8f00'];
+const KEY='groupCreatorClasses',OLD='randomSorterStudents';
+const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+let data,cur,away=new Set(),mode='count',last=null;
+
+function load(){
+  try{data=JSON.parse(store.get(KEY))}catch(e){data=null}
+  if(!data||!data.classes||!Object.keys(data.classes).length){
+    const old=store.get(OLD);const names=old&&old.trim()?old.split('\n').map(s=>s.trim()).filter(Boolean):SAMPLE;
+    data={classes:{'My class':names},current:'My class'};
+  }
+  cur=data.classes[data.current]?data.current:Object.keys(data.classes)[0];
+}
+function save(){data.current=cur;store.set(KEY,JSON.stringify(data));store.set(OLD,data.classes[cur].join('\n'))}
+const names=()=>data.classes[cur];
+let nmMode=(()=>{try{return localStorage.getItem('groupNameMode')||'full'}catch(e){return 'full'}})();
+const show=n=>{if(nmMode!=='short')return n;const p=n.trim().split(/\s+/);return p.length>1?p[0]+' '+p[p.length-1][0].toUpperCase()+'.':p[0]};
+const esc=s=>s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const here=()=>names().filter(n=>!away.has(n));
+
+function renderList(){
+  $('cls').innerHTML=Object.keys(data.classes).map(c=>`<option ${c===cur?'selected':''}>${esc(c)}</option>`).join('');
+  $('list').innerHTML=names().map((n,i)=>`<span class="tag${away.has(n)?' away':''}"><button class="nm" data-i="${i}" aria-pressed="${away.has(n)}" title="Mark away">${esc(show(n))}</button><button class="x" data-x="${i}" aria-label="Remove ${esc(n)}">×</button></span>`).join('')||'<span class="hint">No names yet. Add some below.</span>';
+  $('count').textContent=`${here().length} here${away.size?` · ${names().length-here().length} away`:''}`;
+  preview();
+}
+function plan(){
+  const m=here().length,k=Math.max(1,Math.floor(+$('n').value||1));
+  if(!m)return null;
+  const g=mode==='count'?Math.min(k,m):Math.max(1,Math.floor(m/k));
+  return {m,g,min:Math.floor(m/g),max:Math.ceil(m/g)};
+}
+function preview(){
+  const p=plan();
+  $('preview').textContent=!p?'Add some names to the class list first.':`${p.m} students → ${p.g} group${p.g>1?'s':''} of ${p.min===p.max?p.min:p.min+' or '+p.max}.`;
+}
+function shuffle(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+function make(){
+  const p=plan();if(!p)return;
+  const groups=Array.from({length:p.g},()=>[]);
+  shuffle(here()).forEach((n,i)=>groups[i%p.g].push(n));
+  last=shuffle(groups);
+  $('groups').innerHTML=last.map((g,i)=>`<article class="g" style="animation-delay:${reduce?0:i*50}ms"><h3 style="background:${COLS[i%COLS.length]}">Group ${i+1}<small>${g.length}</small></h3><ul>${g.map(n=>`<li>${esc(show(n))}</li>`).join('')}</ul></article>`).join('');
+  $('make').textContent='Shuffle again';$('copy').disabled=false;$('pick').hidden=true;
+}
+function pick(){
+  const h=here();if(!h.length)return;
+  const el=$('pick');el.hidden=false;
+  if(reduce){el.textContent=show(h[Math.floor(Math.random()*h.length)]);return}
+  let k=0;const t=setInterval(()=>{el.textContent=show(h[Math.floor(Math.random()*h.length)]);if(++k>14)clearInterval(t)},70);
+}
+function ask(msg,def){const v=window.prompt?prompt(msg,def):null;return v&&v.trim()?v.trim():null}
+
+$('list').addEventListener('click',e=>{
+  const x=e.target.closest('[data-x]'),nm=e.target.closest('[data-i]');
+  if(x){const n=names()[+x.dataset.x];names().splice(+x.dataset.x,1);away.delete(n);save();renderList()}
+  else if(nm){const n=names()[+nm.dataset.i];away.has(n)?away.delete(n):away.add(n);renderList()}
+});
+$('addBtn').addEventListener('click',()=>{
+  const add=$('add').value.split(/[\n,]/).map(s=>s.trim()).filter(Boolean);
+  const set=new Set(names().map(n=>n.toLowerCase()));
+  add.forEach(n=>{if(!set.has(n.toLowerCase())){names().push(n);set.add(n.toLowerCase())}});
+  $('add').value='';save();renderList();
+});
+$('allHere').addEventListener('click',()=>{away.clear();renderList()});
+$('az').addEventListener('click',()=>{names().sort((a,b)=>a.localeCompare(b));save();renderList()});
+$('cls').addEventListener('change',()=>{cur=$('cls').value;away.clear();save();renderList()});
+$('newCls').addEventListener('click',()=>{const n=ask('Name for the new class:','');if(!n)return;if(!data.classes[n])data.classes[n]=[];cur=n;away.clear();save();renderList()});
+$('renCls').addEventListener('click',()=>{const n=ask('New name for this class:',cur);if(!n||n===cur||data.classes[n])return;data.classes[n]=data.classes[cur];delete data.classes[cur];cur=n;save();renderList()});
+$('delCls').addEventListener('click',()=>{if(Object.keys(data.classes).length<2)return;if(window.confirm&&!confirm(`Delete the class “${cur}”?`))return;delete data.classes[cur];cur=Object.keys(data.classes)[0];away.clear();save();renderList()});
+document.querySelectorAll('[data-mode]').forEach(b=>b.addEventListener('click',()=>{mode=b.dataset.mode;document.querySelectorAll('[data-mode]').forEach(x=>x.setAttribute('aria-pressed',x===b));$('n').value=mode==='count'?5:4;preview()}));
+$('n').addEventListener('input',preview);
+$('dn').addEventListener('click',()=>{$('n').value=Math.max(1,(+$('n').value||1)-1);preview()});
+$('up').addEventListener('click',()=>{$('n').value=(+$('n').value||0)+1;preview()});
+$('make').addEventListener('click',make);
+$('pickBtn').addEventListener('click',pick);
+$('copy').addEventListener('click',async()=>{if(!last)return;const t=last.map((g,i)=>`Group ${i+1}: ${g.map(show).join(', ')}`).join('\n');try{await navigator.clipboard.writeText(t);$('copy').textContent='Copied!'}catch(e){$('copy').textContent='Copy failed'}setTimeout(()=>$('copy').textContent='Copy groups',1500)});
+
+/* ---- take classes between computers ---- */
+const enc=new TextEncoder(),dec=new TextDecoder();
+const b64=u=>btoa(String.fromCharCode(...new Uint8Array(u)));
+const unb64=t=>Uint8Array.from(atob(t),c=>c.charCodeAt(0));
+async function keyFrom(pw,salt){const base=await crypto.subtle.importKey('raw',enc.encode(pw),'PBKDF2',false,['deriveKey']);return crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:150000,hash:'SHA-256'},base,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])}
+function msg(t,bad){$('fileMsg').textContent=t;$('fileMsg').style.color=bad?'#c4141c':''}
+$('saveFile').addEventListener('click',async()=>{
+  const pw=$('pw').value;let out={type:'group-creator-classes',version:1};
+  try{
+    if(pw){if(!window.crypto||!crypto.subtle)throw new Error('nocrypto');const salt=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12));
+      const ct=await crypto.subtle.encrypt({name:'AES-GCM',iv},await keyFrom(pw,salt),enc.encode(JSON.stringify(data.classes)));
+      Object.assign(out,{locked:true,salt:b64(salt),iv:b64(iv),data:b64(ct)})}
+    else out.classes=data.classes;
+  }catch(e){msg('This browser can’t lock files with a password. Try Chrome or Edge, or save without a password.',true);return}
+  const d=new Date(),stamp=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(out)],{type:'application/json'}));a.download=`class-lists-${stamp}.json`;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),2000);
+  msg(`Saved ${Object.keys(data.classes).length} class${Object.keys(data.classes).length>1?'es':''}${pw?' with a password':''}. Choose your USB stick or school drive if the browser asks where to save.`);
+});
+$('openFile').addEventListener('click',()=>$('fileIn').click());
+$('fileIn').addEventListener('change',async e=>{
+  const f=e.target.files[0];e.target.value='';if(!f)return;
+  let o;try{o=JSON.parse(await f.text())}catch(err){msg('That file isn’t a class list file.',true);return}
+  if(!o||o.type!=='group-creator-classes'){msg('That file isn’t a class list file.',true);return}
+  let classes=o.classes;
+  if(o.locked){const pw=$('pw').value;if(!pw){msg('This file is locked. Type its password above, then open it again.',true);return}
+    try{const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:unb64(o.iv)},await keyFrom(pw,unb64(o.salt)),unb64(o.data));classes=JSON.parse(dec.decode(pt))}catch(err){msg('That password doesn’t open this file.',true);return}}
+  if(!classes||typeof classes!=='object'){msg('That file has no classes in it.',true);return}
+  let n=0;for(const [k,v] of Object.entries(classes)){if(Array.isArray(v)){data.classes[String(k).slice(0,60)]=v.map(String).map(x=>x.trim()).filter(Boolean).slice(0,200);n++}}
+  cur=Object.keys(classes)[0]||cur;away.clear();save();renderList();
+  msg(`Opened ${n} class${n===1?'':'es'}. Classes with the same name were replaced.`);
+});
+$('wipe').addEventListener('click',()=>{if(window.confirm&&!confirm('Remove every class list from this computer? Your saved files are not affected.'))return;
+  data={classes:{'My class':[]},current:'My class'};cur='My class';away.clear();try{localStorage.removeItem(KEY);localStorage.removeItem(OLD)}catch(e){}save();renderList();$('groups').innerHTML='<div class="empty">Your groups will appear here.</div>';last=null;$('copy').disabled=true;msg('All classes removed from this computer.')});
+function setNm(m){nmMode=m;try{localStorage.setItem('groupNameMode',m)}catch(e){}document.querySelectorAll('[data-nm]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.nm===m));renderList();if(last)$('groups').querySelectorAll('.g ul').forEach((ul,i)=>ul.innerHTML=last[i].map(n=>`<li>${esc(show(n))}</li>`).join(''))}
+$('nameSeg').addEventListener('click',e=>{const b=e.target.closest('[data-nm]');if(b)setNm(b.dataset.nm)});
+load();renderList();setNm(nmMode);
+}
+</script>
+</body>
+</html>

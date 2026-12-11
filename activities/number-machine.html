@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Number Machine</title>
+<meta name="description" content="A rusty function machine: the teacher sets a secret rule, students put numbers in, press GO and work out the rule from the outputs.">
+<link rel="preload" as="image" href="../assets/machine/background.webp">
+<link rel="stylesheet" href="../assets/fonts/fonts.css">
+<style>
+/* VOICE: a workshop contraption; chunky, mechanical, a little mysterious.
+   IDEA: the rusty function machine on the workbench, with a keypad and a logbook beside it.
+   PICTURE: the machine art itself (in, gears, GO, out), as large as the screen allows.
+   COLOUR and TYPE: dark workshop ground, rust and verdigris from the art, LCD green digits; Fredoka + Share Tech Mono.
+   LAYOUT: machine left, keypad + secret rule + in/out log right; stacks on narrow screens. */
+:root{color-scheme:light dark;--bg:light-dark(#e9e2d6,#141311);--ink:light-dark(#1c1a17,#efe9df);--card:light-dark(#fffdf8,#221f1b);--muted:light-dark(#61584c,#b9ad9b);--edge:#141414;--rust:#b4521f;--verd:#2fa58a;--lcd:#62ff8a}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:Fredoka,Nunito,sans-serif}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer}
+button:focus-visible,input:focus-visible{outline:3px solid var(--verd);outline-offset:3px}
+.home{display:inline-flex;align-items:center;gap:6px;font-weight:800;color:inherit;text-decoration:none;padding:8px 14px;border-radius:999px;border:3px solid currentColor;min-height:44px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;padding:12px max(3vw,14px);max-width:1500px;margin:0 auto}
+header h1{margin:0;font-size:clamp(30px,4vw,44px);line-height:1.05}
+</style>
+<header>
+  <a class="home" href="../index.html">← All activities</a>
+  <h1>Number Machine</h1>
+</header>
+
+<style>
+main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,360px);gap:18px;padding:0 max(3vw,14px) 24px;max-width:1500px;margin:0 auto;align-items:start;justify-content:center}
+.mach{position:relative;aspect-ratio:1;width:min(100%,calc(100vh - 100px),900px);margin:0 auto;border-radius:3%;overflow:hidden;box-shadow:0 10px 30px rgba(0,0,0,.45);background:#3a3a3a url(../assets/machine/background.webp) center/cover;user-select:none;-webkit-user-select:none}
+.mach img{position:absolute;display:block;pointer-events:none}
+.gear{will-change:transform;filter:drop-shadow(.4vmin .4vmin .6vmin #000)}
+.lcd{position:absolute;display:flex;align-items:center;justify-content:center;font-family:"Share Tech Mono",monospace;color:var(--lcd);text-shadow:0 0 .6vmin rgba(98,255,138,.7);border:0;background:none;padding:0;white-space:nowrap;overflow:hidden}
+#inBox{left:6.7%;top:6.7%;width:25.5%;height:10%;cursor:text}
+#outBox{left:62.2%;top:82.2%;width:25%;height:10%}
+.lcd.blink::after{content:"▌";animation:bl 1s steps(1) infinite;margin-left:.1em;opacity:.8}
+@keyframes bl{50%{opacity:0}}
+#goBtn{position:absolute;left:73.8%;top:42%;width:22%;height:22.7%;border:0;background:none;border-radius:50%;padding:0}
+#codeBtn{position:absolute;left:7.2%;top:21.3%;width:8.9%;height:8.9%;border:0;background:none;border-radius:50%;padding:0}
+#goBtn:focus-visible,#codeBtn:focus-visible,#inBox:focus-visible{outline:4px solid var(--lcd);outline-offset:2px}
+</style>
+<main>
+  <section class="mach" id="mach" aria-label="Number machine">
+    <img class="gear" data-x="560" data-y="50" data-s="0.3" src="../assets/machine/n009.webp" width="307" height="307" alt="">
+    <img class="gear" data-x="296" data-y="105" data-s="-0.3" src="../assets/machine/n008.webp" width="298" height="298" alt="">
+    <img class="gear" data-x="100" data-y="290" data-s="0.3" src="../assets/machine/n004.webp" width="295" height="295" alt="">
+    <img class="gear" data-x="349" data-y="410" data-s="-0.3" src="../assets/machine/n002.webp" width="301" height="301" alt="">
+    <img class="gear" data-x="68" data-y="560" data-s="-0.3" src="../assets/machine/n001.webp" width="271" height="272" alt="">
+    <img id="btnUp" data-x="664" data-y="378" src="../assets/machine/goup.webp" width="198" height="204" alt="">
+    <img id="btnDown" data-x="668" data-y="382" src="../assets/machine/godown.webp" width="189" height="195" alt="" hidden>
+    <img data-x="63" data-y="146" src="../assets/machine/screwlayer.webp" width="699" height="585" alt="">
+    <button class="lcd blink" id="inBox" aria-label="Number going in"></button>
+    <div class="lcd" id="outBox" aria-live="polite" aria-label="Number coming out"></div>
+    <button id="goBtn" aria-label="GO"></button>
+    <button id="codeBtn" aria-label="Set the secret rule"></button>
+  </section>
+
+<style>
+.side{display:grid;gap:14px}
+.box{background:var(--card);border:3px solid var(--edge);border-radius:20px;padding:14px}
+.box h2{margin:0 0 8px;font-size:20px}
+.pad{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.pad button{min-height:56px;border:0;border-radius:14px;font:600 26px Fredoka,sans-serif;background:light-dark(#efe7d8,#36302a);box-shadow:0 4px 0 light-dark(#c9bca5,#0e0c0a)}
+.pad .go{grid-column:span 2;background:#2fbf4a;color:#fff;box-shadow:0 4px 0 #157a28}
+.pad .wide{font-size:18px;font-family:Nunito,sans-serif;font-weight:800}
+.btn{border:0;border-radius:14px;padding:10px 14px;min-height:46px;font-weight:800;background:light-dark(#efe7d8,#36302a);box-shadow:0 4px 0 light-dark(#c9bca5,#0e0c0a)}
+.btn.main{background:var(--rust);color:#fff;box-shadow:0 4px 0 #6e2f0f}
+.btns{display:flex;flex-wrap:wrap;gap:8px}
+.rule{font:600 24px "Share Tech Mono",monospace;padding:6px 10px;border-radius:10px;background:#111;color:var(--lcd);min-height:1.6em;letter-spacing:.04em;margin:6px 0 10px}
+.sw{display:flex;align-items:center;gap:8px;font-weight:700;cursor:pointer}
+.sw input{width:22px;height:22px;accent-color:var(--verd)}
+table{width:100%;border-collapse:collapse;font:600 22px Fredoka,sans-serif}
+th,td{padding:4px 8px;border-bottom:2px solid light-dark(#e6ddcc,#38322b);text-align:right}
+th{font:800 14px Nunito,sans-serif;color:var(--muted);text-align:right}
+td.q{color:var(--muted);cursor:pointer}
+.log{max-height:240px;overflow:auto}
+@media(max-width:980px){main{grid-template-columns:minmax(0,1fr)}.mach{width:min(100%,640px);margin:0 auto}}
+</style>
+  <aside class="side">
+    <section class="box">
+      <h2>Number in</h2>
+      <div class="pad" id="pad">
+        <button>7</button><button>8</button><button>9</button><button class="wide" data-k="back" aria-label="Delete">⌫</button>
+        <button>4</button><button>5</button><button>6</button><button class="wide" data-k="clear">Clear</button>
+        <button>1</button><button>2</button><button>3</button><button data-k="neg" aria-label="Make negative">±</button>
+        <button>0</button><button data-k="dot" aria-label="Decimal point">.</button><button class="go" data-k="go">GO</button>
+      </div>
+      <div class="btns" style="margin-top:10px"><button class="btn" id="rand">Random number in</button></div>
+    </section>
+
+    <section class="box">
+      <h2>Secret rule</h2>
+      <div class="rule" id="ruleShow">••••</div>
+      <div class="btns">
+        <button class="btn main" id="setRule">Set rule</button>
+        <button class="btn" id="reveal">Reveal</button>
+      </div>
+      <label class="sw" style="margin-top:10px"><input type="checkbox" id="sound" checked> Machine sounds</label>
+    </section>
+
+    <section class="box">
+      <h2 style="display:flex;justify-content:space-between;align-items:center">In and out <span class="btns"><label class="sw" style="font:700 14px Nunito,sans-serif"><input type="checkbox" id="hideOut"> Hide outs</label></span></h2>
+      <div class="log"><table><thead><tr><th>In</th><th>Out</th></tr></thead><tbody id="rows"><tr><td colspan="2" style="text-align:left;font:600 15px Nunito,sans-serif;color:var(--muted)">Results appear here, so the class can spot the pattern.</td></tr></tbody></table></div>
+      <div class="btns" style="margin-top:10px"><button class="btn" id="clearLog">Clear table</button></div>
+    </section>
+  </aside>
+</main>
+
+<style>
+dialog{border:3px solid var(--edge);border-radius:22px;background:var(--card);color:var(--ink);padding:20px;width:min(560px,94vw)}
+dialog::backdrop{background:rgba(0,0,0,.55)}
+dialog h2{margin:0 0 6px}
+dialog p{margin:0 0 10px;color:var(--muted);font-size:15px}
+#codeIn{width:100%;font:600 30px "Share Tech Mono",monospace;padding:8px 12px;border:3px solid var(--edge);border-radius:12px;background:#111;color:var(--lcd)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
+.chips button{border:2px solid var(--edge);border-radius:999px;padding:4px 12px;min-height:40px;background:var(--card);font:600 18px "Share Tech Mono",monospace}
+.err{color:#c4141c;font-weight:800;min-height:1.4em;font-size:15px}
+</style>
+<dialog id="dlg">
+  <form method="dialog" id="dlgForm">
+    <h2>Enter the secret rule</h2>
+    <p>Type what the machine does to the number, using + − × ÷ (or x and /) and brackets. Example: <b>+5x(6-2)</b>. The machine follows the order of operations: brackets, then multiplication and division, then addition and subtraction.</p>
+    <input id="codeIn" autocomplete="off" spellcheck="false" aria-label="Secret rule">
+    <div class="err" id="codeErr"></div>
+    <div class="chips" id="chips"></div>
+    <div class="btns">
+      <button class="btn" type="button" data-lvl="1">Random easy</button>
+      <button class="btn" type="button" data-lvl="2">Random medium</button>
+      <button class="btn" type="button" data-lvl="3">Random hard</button>
+    </div>
+    <div class="btns" style="margin-top:14px;justify-content:flex-end">
+      <button class="btn" value="cancel" formnovalidate>Cancel</button>
+      <button class="btn main" id="ok" value="ok">Use this rule</button>
+    </div>
+  </form>
+</dialog>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+let inStr='',code='',shown=false,busy=false,boost=0,click=null,hum=null;
+const log=[];
+
+/* place art layers by their 900×900 coordinates */
+document.querySelectorAll('#mach img').forEach(im=>{const x=+im.dataset.x,y=+im.dataset.y;Object.assign(im.style,{left:x/9+'%',top:y/9+'%',width:im.width/9+'%',height:im.height/9+'%'})});
+
+/* gears */
+const gears=[...document.querySelectorAll('.gear')].map(el=>({el,s:+el.dataset.s,r:0}));
+let last=0;
+function spin(t){const dt=Math.min(.05,(t-last)/1000||0);last=t;const k=1+boost*14;
+  if(!reduce||boost)gears.forEach(g=>{g.r+=dt*g.s*k;g.el.style.transform=`rotate(${g.r}rad)`});requestAnimationFrame(spin)}
+requestAnimationFrame(spin);
+
+/* safe expression evaluator: numbers, + - * / and brackets */
+function evaluate(src){
+  const s=src.replace(/\s+/g,'').replace(/[x×X]/g,'*').replace(/÷/g,'/').replace(/[−–]/g,'-');
+  let i=0;
+  const peek=()=>s[i];
+  function num(){const m=/^\d*\.?\d+/.exec(s.slice(i));if(!m)throw 0;i+=m[0].length;return parseFloat(m[0])}
+  function factor(){
+    if(peek()==='-'){i++;return -factor()}
+    if(peek()==='+'){i++;return factor()}
+    if(peek()==='('){i++;const v=expr();if(peek()!==')')throw 0;i++;return v}
+    return num();
+  }
+  function term(){let v=factor();while(peek()==='*'||peek()==='/'){const o=s[i++];const f=factor();v=o==='*'?v*f:v/f}return v}
+  function expr(){let v=term();while(peek()==='+'||peek()==='-'){const o=s[i++];const t=term();v=o==='+'?v+t:v-t}return v}
+  const v=expr();if(i!==s.length)throw 0;return v;
+}
+function valid(c){try{evaluate('(1)'+c);return !!c.trim()}catch(e){return false}}
+function pretty(c){return c.replace(/\*/g,'×').replace(/x/gi,'×').replace(/\//g,'÷').replace(/-/g,'−')}
+function fmt(v){if(!isFinite(v))return 'Oops';const r=Math.round(v*1000)/1000;return String(r).replace('-','−')}
+
+/* display */
+function showIn(){$('inBox').textContent=inStr.replace('-','−');fit($('inBox'))}
+function fit(el){const n=Math.max(3,el.textContent.length+(el.classList.contains('blink')?1:0));el.style.fontSize=Math.min(el.clientHeight*.78,el.clientWidth/(n*.62))+'px'}
+function setOut(t){$('outBox').textContent=t;fit($('outBox'))}
+function showRule(){$('ruleShow').textContent=code?(shown?pretty(code):'•'.repeat(Math.max(4,code.length))):'No rule yet';$('reveal').textContent=shown?'Hide':'Reveal'}
+function renderLog(){
+  const hide=$('hideOut').checked;
+  $('rows').innerHTML=log.length?log.slice().reverse().map((r,k)=>`<tr><td>${r.i}</td><td class="${hide&&!r.seen?'q':''}" data-k="${log.length-1-k}">${hide&&!r.seen?'?':r.o}</td></tr>`).join(''):'<tr><td colspan="2" style="text-align:left;font:600 15px Nunito,sans-serif;color:var(--muted)">Results appear here, so the class can spot the pattern.</td></tr>';
+}
+function sound(a){if(!$('sound').checked)return;try{a.currentTime=0;a.play().catch(()=>{})}catch(e){}}
+
+/* keypad */
+function key(k){
+  if(busy)return;
+  if(k==='go')return go();
+  if(k==='back')inStr=inStr.slice(0,-1);
+  else if(k==='clear'){inStr='';setOut('')}
+  else if(k==='neg')inStr=inStr.startsWith('-')?inStr.slice(1):'-'+inStr;
+  else if(k==='dot'){if(!inStr.includes('.'))inStr+=(inStr.replace('-','')?'':'0')+'.'}
+  else if(/^\d$/.test(k)&&inStr.replace(/[-.]/g,'').length<7){inStr=inStr==='0'?k:inStr==='-0'?'-'+k:inStr+k}
+  showIn();
+}
+function go(){
+  if(busy)return;
+  $('btnUp').hidden=true;$('btnDown').hidden=false;setTimeout(()=>{$('btnUp').hidden=false;$('btnDown').hidden=true},140);
+  if(!click)click=new Audio('../assets/sounds/click.mp3');sound(click);
+  const a=parseFloat(inStr);
+  if(inStr===''||isNaN(a)){setOut('In?');return}
+  if(!code){setOut('Rule?');openDlg();return}
+  let v;try{v=evaluate('('+inStr+')'+code)}catch(e){setOut('Rule?');return}
+  busy=true;setOut('…');boost=1;
+  if(!hum){hum=new Audio('../assets/sounds/machine.mp3');hum.volume=.4}sound(hum);
+  setTimeout(()=>{boost=0;busy=false;try{hum.pause()}catch(e){}const o=fmt(v);setOut(o);log.push({i:inStr.replace('-','−'),o,seen:false});renderLog()},reduce?150:1300);
+}
+
+/* rule dialog */
+const CHIPS=['+5','−3','×2','×10','÷2','×2+1','×3−1','+4×2'];
+$('chips').innerHTML=CHIPS.map(c=>`<button type="button">${c}</button>`).join('');
+const ri=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+function randomRule(l){
+  if(l===1)return Math.random()<.5?'+'+ri(1,12):'-'+ri(1,9);
+  if(l===2)return Math.random()<.65?'x'+ri(2,10):'/'+[2,4,5,10][ri(0,3)];
+  return 'x'+ri(2,6)+(Math.random()<.5?'+':'-')+ri(1,9);
+}
+function openDlg(){$('codeIn').value=code?pretty(code):'';$('codeErr').textContent='';$('dlg').showModal();setTimeout(()=>$('codeIn').focus(),30)}
+$('chips').addEventListener('click',e=>{const b=e.target.closest('button');if(b)$('codeIn').value=b.textContent});
+document.querySelectorAll('[data-lvl]').forEach(b=>b.addEventListener('click',()=>{$('codeIn').value=pretty(randomRule(+b.dataset.lvl))}));
+$('dlgForm').addEventListener('submit',e=>{
+  if(e.submitter&&e.submitter.value==='cancel')return;
+  const c=$('codeIn').value.trim().replace(/×/g,'x').replace(/÷/g,'/').replace(/[−–]/g,'-');
+  if(!valid(c)){e.preventDefault();$('codeErr').textContent='The machine can’t read that rule. Start with + − × or ÷, for example ×2+1.';return}
+  if(c!==code){code=c;shown=false;log.length=0;renderLog();setOut('')}
+  showRule();
+});
+
+/* events */
+$('pad').addEventListener('click',e=>{const b=e.target.closest('button');if(b)key(b.dataset.k||b.textContent)});
+$('goBtn').addEventListener('click',go);
+$('codeBtn').addEventListener('click',openDlg);
+$('setRule').addEventListener('click',openDlg);
+$('inBox').addEventListener('click',()=>$('pad').querySelector('button').focus());
+$('reveal').addEventListener('click',()=>{shown=!shown;showRule()});
+$('rand').addEventListener('click',()=>{if(busy)return;inStr=String(ri(1,20));showIn()});
+$('clearLog').addEventListener('click',()=>{log.length=0;renderLog()});
+$('hideOut').addEventListener('change',renderLog);
+$('rows').addEventListener('click',e=>{const t=e.target.closest('td.q');if(t){log[+t.dataset.k].seen=true;renderLog()}});
+addEventListener('keydown',e=>{
+  if($('dlg').open||e.target.tagName==='INPUT')return;
+  if(/^\d$/.test(e.key))key(e.key);
+  else if(e.key==='Backspace')key('back');
+  else if(e.key==='.')key('dot');
+  else if(e.key==='-')key('neg');
+  else if(e.key==='Enter'&&!e.target.closest('button'))key('go');
+  else if(e.key==='Escape')key('clear');
+});
+showIn();showRule();renderLog();
+const ro=new ResizeObserver(()=>{fit($('inBox'));fit($('outBox'))});ro.observe($('mach'));
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pumpkin Patch</title>
+<meta name="description" content="Pumpkin Patch: a two-player strategy game based on a game from the Somali people. Move one square at a time and jump over your opponent's pumpkins to pick them.">
+<link rel="stylesheet" href="../assets/fonts/fonts.css">
+<link rel="stylesheet" href="../assets/kit.css">
+<style>
+/* VOICE: autumn strategy game at sunset. IDEA: a 5 × 5 vegetable patch of soil squares.
+   PICTURE: the patch, filling the screen, with orange and green pumpkins. */
+:root{--bg:light-dark(#ffe6d4,#2a140c);--acc:#e0631a;--acc2:#ffd23f}
+.patch{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;background:#5b3a1e;border:6px solid #3d2410;border-radius:18px;padding:6px;max-width:min(640px,calc(100vh - 150px));margin:0 auto}
+.sq{aspect-ratio:1;border:0;border-radius:10px;background:radial-gradient(circle at 40% 35%,#9a6a3d,#7a4f2a);padding:6%;display:grid;place-items:center;position:relative}
+.sq svg{width:100%;height:100%;filter:drop-shadow(0 4px 2px rgba(0,0,0,.4));transition:transform .15s}
+.sq.sel svg{transform:scale(1.12) translateY(-4%)}
+.sq.sel{box-shadow:inset 0 0 0 5px var(--acc2)}
+.sq.move::after,.sq.jump::after{content:"";position:absolute;width:34%;aspect-ratio:1;border-radius:50%;background:rgba(255,210,63,.85);border:3px solid #fff}
+.sq.jump::after{background:rgba(227,18,27,.8)}
+.sq.can{cursor:pointer}
+.sq.last{box-shadow:inset 0 0 0 4px rgba(255,255,255,.6)}
+.counts{display:flex;justify-content:space-around;gap:10px;margin-top:12px;font:600 20px Fredoka,sans-serif}
+.counts span{display:flex;align-items:center;gap:8px}
+.counts svg{width:34px;height:34px}
+</style>
+</head>
+<body>
+<header class="top"><a class="home" href="../index.html">← All activities</a><h1>Pumpkin Patch</h1></header>
+<div class="wrap layout">
+  <main class="box"><div class="patch" id="patch"></div><div class="counts" id="counts"></div></main>
+  <aside class="side">
+    <div class="win" id="win" hidden></div>
+    <section class="box" aria-live="polite"><div class="turn"><span id="tIcon"></span><span id="who"></span></div><p class="hint" id="hint"></p></section>
+    <section class="box btns"><button class="btn" id="undo">Undo</button><button class="btn main" id="newGame">New game</button></section>
+    <section class="box"><h2>Think about it</h2><p style="margin:0">Is it better to play an attacking game or a defensive game? Can you find a way to block the game?</p></section>
+  </aside>
+</div>
+<div class="wrap rules"><details><summary>How to play</summary>
+<p>This game for two players is based on a game from the Somali people of Africa. Each player has 12 pumpkins on a 5 × 5 patch, with the middle square empty.</p>
+<p>Players take turns to move one of their pumpkins one square up, down or sideways (not diagonally). You capture the other player’s pumpkin (pick their pumpkin) by jumping over it and landing in an empty square.</p>
+<p>The first player to pick all the other player’s pumpkins is the winner. If the game becomes blocked, the player with the most pumpkins left wins.</p>
+<p><b>On the whiteboard:</b> tap one of your pumpkins to see where it can go (yellow dots are moves, red dots are jumps), then tap the square.</p>
+</details></div>
+<script src="../assets/kit.js"></script>
+<script>
+{
+const {$}=K;
+const PL=[{n:'Orange',body:'#ff8a1a',dark:'#c45a00'},{n:'White',body:'#f6efd9',dark:'#c2b48a'}];
+const pk=p=>`<svg viewBox="0 0 100 100" aria-hidden="true"><path d="M50 22c4-10 10-14 16-14" stroke="#3d6b14" stroke-width="6" fill="none" stroke-linecap="round"/><ellipse cx="50" cy="60" rx="44" ry="34" fill="${PL[p].body}" stroke="#2a1600" stroke-width="3"/><path d="M50 27c-14 0-18 16-18 33s4 33 18 33M50 27c14 0 18 16 18 33s-4 33-18 33M50 27v66" stroke="${PL[p].dark}" stroke-width="3" fill="none"/><path d="M58 18c8-6 18-4 22 2-8 2-14 2-22-2Z" fill="#4c8a1e"/></svg>`;
+let B,cur,sel,winner,hist,last,blocked;
+function fresh(){B=Array(25).fill(-1);for(let i=0;i<12;i++)B[i]=0;for(let i=13;i<25;i++)B[i]=1;cur=0;sel=null;winner=null;hist=[];last=null;blocked=false;render()}
+function movesFrom(i){const r=Math.floor(i/5),c=i%5,p=B[i],out=[];
+  for(const[dr,dc]of[[0,1],[1,0],[0,-1],[-1,0]]){const r1=r+dr,c1=c+dc;if(r1<0||r1>4||c1<0||c1>4)continue;const j=r1*5+c1;
+    if(B[j]===-1)out.push({to:j,cap:null});
+    else if(B[j]===1-p){const r2=r1+dr,c2=c1+dc;if(r2>=0&&r2<5&&c2>=0&&c2<5&&B[r2*5+c2]===-1)out.push({to:r2*5+c2,cap:j})}}
+  return out}
+const count=p=>B.filter(x=>x===p).length;
+const anyMove=p=>B.some((x,i)=>x===p&&movesFrom(i).length);
+function render(){
+  const ms=sel!=null?movesFrom(sel):[];
+  $('patch').innerHTML=B.map((x,i)=>{const m=ms.find(m=>m.to===i);const cls=['sq'];if(i===sel)cls.push('sel');if(m)cls.push(m.cap!=null?'jump':'move');if(winner==null&&(x===cur||m))cls.push('can');if(i===last)cls.push('last');
+    return `<button class="${cls.join(' ')}" data-i="${i}" aria-label="${x<0?'Empty square':PL[x].n+' pumpkin'}${m?(m.cap!=null?', jump here':', move here'):''}">${x>=0?pk(x):''}</button>`}).join('');
+  $('counts').innerHTML=PL.map((p,i)=>`<span>${pk(i)} ${p.n}: ${count(i)}</span>`).join('');
+  $('tIcon').innerHTML=`<svg width="34" height="34" viewBox="0 0 100 100">${pk(winner??cur).replace(/<\/?svg[^>]*>/g,'')}</svg>`;
+  $('who').textContent=winner!=null?(winner===-1?'It’s a draw':`${PL[winner].n} wins!`):`${PL[cur].n}’s turn`;
+  $('hint').textContent=winner!=null?(blocked?'The game is blocked, so the player with more pumpkins wins.':'All the other pumpkins have been picked!'):sel==null?'Tap one of your pumpkins.':ms.length?'Tap a yellow dot to move, or a red dot to jump and pick.':'That pumpkin can’t move. Choose another one.';
+  $('undo').disabled=!hist.length;$('win').hidden=winner==null;if(winner!=null)$('win').textContent=winner===-1?'Blocked: it’s a draw!':`${PL[winner].n} wins the Pumpkin Patch!`;
+}
+$('patch').addEventListener('click',e=>{const b=e.target.closest('.sq');if(!b||winner!=null)return;const i=+b.dataset.i;
+  if(B[i]===cur){sel=sel===i?null:i;render();return}
+  if(sel==null)return;const m=movesFrom(sel).find(m=>m.to===i);if(!m)return;
+  hist.push(JSON.stringify({B,cur,last}));B[i]=cur;B[sel]=-1;if(m.cap!=null)B[m.cap]=-1;last=i;sel=null;
+  const opp=1-cur;
+  if(!count(opp))winner=cur;
+  else if(!anyMove(opp)){blocked=true;const a=count(cur),o=count(opp);winner=a===o?-1:a>o?cur:opp}
+  else cur=opp;
+  render()});
+$('undo').addEventListener('click',()=>{const h=hist.pop();if(!h)return;const o=JSON.parse(h);B=o.B;cur=o.cur;last=o.last;sel=null;winner=null;blocked=false;render()});
+$('newGame').addEventListener('click',fresh);
+fresh();
+}
+</script>
+</body>
+</html>

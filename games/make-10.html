@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Make 10</title>
+<meta name="claude:search" content="A two-player Make 10 game for the classroom whiteboard using ten frames. Roll the ten-frame die, work out how many more make ten, and cover that number on your own 5 by 5 number grid; the first to cover a line wins. A count-the-dots version suits younger children. Looks like two printed number grids with blue and purple counters either side of a big ten frame.">
+<link rel="stylesheet" href="../assets/fonts/fonts.css">
+<style>
+/* VOICE: calm, clear early-years maths; big shapes, readable across the room.
+   IDEA: two photocopied number grids either side of a big ten frame on the teacher's table.
+   PICTURE: the large ten frame (the die) in the middle, the players' grids beside it.
+   COLOUR and TYPE: sunny yellow ground, white grids with black rules, red ten-frame dots, blue and purple counters; Fredoka + Comic Neue.
+   LAYOUT: title and options, then grid | ten frame | grid; stacks frame, then grids, on phones. */
+:root{color-scheme:light dark;--bg:light-dark(#ffd84d,#2a2208);--ink:light-dark(#1c1a17,#f6efe3);--card:light-dark(#fffdf6,#2c2617);--muted:light-dark(#5d554b,#cdbf9f);--edge:#141414;--dot:#e3121b}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip}
+button{font:inherit;cursor:pointer;color:inherit}
+button:focus-visible{outline:3px solid #1e5bff;outline-offset:3px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<a href="../index.html" style="display:inline-flex;align-items:center;gap:6px;margin:10px max(4vw,14px) 0;padding:6px 14px;min-height:40px;border-radius:999px;background:#fff;color:#141414;border:2px solid #141414;font:800 15px/1.6 Nunito,system-ui,sans-serif;text-decoration:none;position:relative;z-index:5">← All activities</a>
+
+
+<style>
+header{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;padding:16px max(4vw,14px) 8px;max-width:1500px;margin:0 auto}
+header h1{margin:0;font:700 clamp(34px,5vw,50px)/1.05 Fredoka,sans-serif}
+.seg{display:flex;flex-wrap:wrap;gap:4px;background:rgba(0,0,0,.14);border-radius:999px;padding:4px}
+.seg button{border:0;border-radius:999px;padding:8px 14px;min-height:44px;background:transparent;font-weight:800;line-height:1.15;text-align:left}
+.seg button small{display:block;font-weight:600;font-size:12px;opacity:.8}
+.seg button[aria-pressed=true]{background:#141414;color:#fff}
+.sp{flex:1}
+</style>
+<header>
+  <h1>Make 10</h1>
+  <div class="seg" role="group" aria-label="Game" id="modes">
+    <button data-mode="make10" aria-pressed="true">Make 10<small>how many more make 10?</small></button>
+    <button data-mode="count" aria-pressed="false">Count the dots<small>how many dots?</small></button>
+  </div>
+  <div class="sp"></div>
+  <div class="seg" role="group" aria-label="To win" id="wins">
+    <button data-win="3" aria-pressed="true">3 in a line</button>
+    <button data-win="4" aria-pressed="false">4</button>
+    <button data-win="5" aria-pressed="false">5</button>
+  </div>
+</header>
+
+<style>
+main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,380px) minmax(0,1fr);gap:18px;padding:8px max(4vw,14px) 24px;max-width:1500px;margin:0 auto;align-items:start}
+.card{background:var(--card);border:4px solid var(--edge);border-radius:22px;padding:14px;box-shadow:0 6px 0 rgba(0,0,0,.2)}
+.player h2{margin:0 0 10px;font:600 24px/1.2 Fredoka,sans-serif;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.player h2 .dot{width:28px;height:28px;border-radius:50%;border:3px solid #000}
+.player h2 em{font:800 15px Nunito,sans-serif;font-style:normal;padding:2px 10px;border-radius:999px;background:#141414;color:#fff}
+.player.wait{opacity:.78}
+.grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:3px;background:#141414;border:3px solid #141414}
+.sq{position:relative;aspect-ratio:1;background:#fff;border:0;padding:0;color:#141414;font:700 clamp(22px,3.4vw,46px)/1 "Comic Neue",Fredoka,sans-serif;display:grid;place-items:center}
+.go .sq:not(.cov){cursor:pointer}
+.go .sq:not(.cov):hover{background:#fff6b0}
+.sq .tok{position:absolute;inset:12%;border-radius:50%;border:3px solid #000;opacity:.6}
+.sq.match{background:#fff6b0}
+.sq.win{background:#ffd84d}
+.sq.miss{animation:shake .35s}
+@keyframes shake{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+.count{margin-top:8px;font-weight:800;color:var(--muted);font-size:15px}
+@media(max-width:1000px){main{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.mid{grid-column:1/-1;order:-1}}
+@media(max-width:600px){main{grid-template-columns:minmax(0,1fr)}}
+</style>
+<main>
+  <section class="card player" id="p0"></section>
+
+<style>
+.mid{display:grid;gap:14px}
+.turn{font:600 22px/1.2 Fredoka,sans-serif;display:flex;gap:10px;align-items:center}
+.turn .dot{width:28px;height:28px;border-radius:50%;border:3px solid #000;flex:none}
+.hint{margin:6px 0 0;color:var(--muted);font-weight:600;font-size:15px}
+.frame{display:grid;grid-template-columns:repeat(5,1fr);border:4px solid #141414;background:#141414;gap:3px;cursor:pointer;width:100%;padding:0}
+.frame:disabled{cursor:default}
+.frame span{aspect-ratio:1;background:#fff;display:grid;place-items:center}
+.frame i{width:70%;aspect-ratio:1;border-radius:50%;background:var(--dot);box-shadow:inset 0 -4px 0 rgba(0,0,0,.18);transform:scale(0);transition:transform .2s}
+.frame i.on{transform:scale(1)}
+.frame.rolling i.on{background:#bbb}
+.q{font:600 26px/1.25 Fredoka,sans-serif;text-align:center;min-height:2.5em;display:grid;place-items:center}
+.ans{text-align:center;font:600 22px Fredoka,sans-serif;min-height:1.4em}
+.btn{border:0;border-radius:14px;padding:10px 16px;min-height:48px;font-weight:800;background:#141414;color:#fff;box-shadow:0 4px 0 #000}
+.btn.big{width:100%;font-size:22px;font-family:Fredoka,sans-serif;background:#1e5bff;box-shadow:0 4px 0 #0a2f99}
+.btn.alt{background:light-dark(#efe7d0,#3a3320);color:var(--ink);box-shadow:0 4px 0 light-dark(#c8bb94,#1a160b)}
+.btn:disabled{opacity:.45;cursor:default}
+.btns{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.win{font:700 26px/1.2 Fredoka,sans-serif;text-align:center;background:#fff;border:4px solid var(--edge);border-radius:16px;padding:12px}
+</style>
+  <section class="mid">
+    <div class="win" id="win" hidden></div>
+    <div class="card" aria-live="polite">
+      <div class="turn"><span class="dot" id="dot"></span><span id="who"></span></div>
+      <p class="hint" id="hint"></p>
+    </div>
+    <div class="card" style="display:grid;gap:12px">
+      <button class="frame" id="frame" aria-label="Roll the ten-frame die"></button>
+      <div class="q" id="q"></div>
+      <div class="ans" id="ans"></div>
+      <button class="btn big" id="roll">Roll</button>
+      <div class="btns">
+        <button class="btn alt" id="show" disabled>Show answer</button>
+        <button class="btn alt" id="none" disabled>No square left</button>
+      </div>
+    </div>
+    <div class="card btns">
+      <button class="btn alt" id="undo">Undo</button>
+      <button class="btn alt" id="newgame">New game</button>
+    </div>
+  </section>
+
+  <section class="card player" id="p1"></section>
+</main>
+
+<style>
+.rules{max-width:1500px;margin:0 auto;padding:0 max(4vw,14px) 40px}
+.rules details{background:var(--card);border:4px solid var(--edge);border-radius:22px;padding:14px 18px}
+.rules summary{font:600 20px Fredoka,sans-serif;cursor:pointer}
+.rules p,.rules li{max-width:72ch}
+</style>
+<section class="rules">
+  <details>
+    <summary>How to play</summary>
+    <ol>
+      <li>Each player has their own number grid (Blue and Purple).</li>
+      <li>Take turns to roll the ten-frame die.</li>
+      <li><b>Make 10:</b> work out how many more dots would fill the ten frame, and cover that number on your grid. <b>Count the dots:</b> cover the number of dots shown.</li>
+      <li>If that number is already covered everywhere on your grid, you miss that turn.</li>
+      <li>The first player to cover a line (across, down or diagonally) wins. Choose 3, 4 or 5 in a line at the top.</li>
+    </ol>
+    <p><b>On the whiteboard:</b> tap the ten frame or <i>Roll</i>. The student says the answer, then taps it on their own grid. <i>Show answer</i> writes the number sentence and lights up the matching squares.</p>
+  </details>
+</section>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const GRIDS=[[1,6,9,2,9,9,8,3,10,4,5,7,4,9,2,6,6,7,10,5,3,8,8,3,1],[7,1,2,5,4,4,10,6,8,1,7,7,6,8,1,6,8,9,5,3,5,9,10,5,8]];
+const PL=[{n:'Blue',c:'#1e5bff'},{n:'Purple',c:'#8a1fa8'}];
+let S,mode='make10',need=3;
+
+function fresh(){S={cov:[Array(25).fill(false),Array(25).fill(false)],cur:0,dots:null,state:'roll',shown:false,winner:null,line:[],hist:[]}}
+const answer=()=>S.dots==null?null:mode==='make10'?10-S.dots:S.dots;
+function snap(){S.hist.push(JSON.stringify({cov:S.cov,cur:S.cur,winner:S.winner,line:S.line}))}
+function lineOf(p){
+  const at=(r,c)=>r>=0&&r<5&&c>=0&&c<5&&S.cov[p][r*5+c];
+  for(let r=0;r<5;r++)for(let c=0;c<5;c++)for(const[dr,dc]of[[0,1],[1,0],[1,1],[1,-1]]){
+    let ok=true;for(let k=0;k<need;k++)if(!at(r+k*dr,c+k*dc)){ok=false;break}
+    if(ok)return Array.from({length:need},(_,k)=>(r+k*dr)*5+c+k*dc);
+  }
+  return null;
+}
+function drawFrame(n){$('frame').innerHTML=Array.from({length:10},(_,k)=>`<span><i class="${n!=null&&k<n?'on':''}"></i></span>`).join('')}
+function render(){
+  document.querySelectorAll('[data-mode]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.mode===mode));
+  document.querySelectorAll('[data-win]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.win===need));
+  const P=PL[S.cur],a=answer();
+  $('dot').style.background=P.c;
+  $('who').textContent=S.winner!=null?`${PL[S.winner].n} wins!`:`${P.n}’s turn`;
+  $('frame').disabled=S.state!=='roll'||S.winner!=null;
+  $('roll').disabled=S.state!=='roll'||S.winner!=null;
+  $('show').disabled=S.state!=='find'||S.shown;$('none').disabled=S.state!=='find';
+  $('undo').disabled=!S.hist.length||S.state==='rolling';
+  $('q').textContent=S.state==='find'?(mode==='make10'?`${S.dots} and how many more make 10?`:'How many dots?'):'';
+  $('ans').textContent=S.shown&&a!=null?(mode==='make10'?`${S.dots} + ${a} = 10`:`${a} dots`):'';
+  let h;
+  if(S.winner!=null)h='Press New game to play again.';
+  else if(S.state==='roll')h='Tap the ten frame or Roll.';
+  else if(S.state==='rolling')h='Rolling…';
+  else h=`${P.n}, tap the answer on your grid.`;
+  if(!/^(Not |Look )/.test($('hint').textContent)||S.state!=='find')$('hint').textContent=h;
+  $('win').hidden=S.winner==null;if(S.winner!=null)$('win').textContent=`${PL[S.winner].n} covers ${need} in a line!`;
+  [0,1].forEach(p=>{
+    const go=S.state==='find'&&S.cur===p&&S.winner==null,el=$('p'+p);
+    el.className='card player'+(S.winner==null&&S.cur!==p?' wait':'');
+    el.innerHTML=`<h2><span class="dot" style="background:${PL[p].c}"></span>${PL[p].n}’s grid${go?' <em>Your go</em>':''}</h2>
+      <div class="grid${go?' go':''}">${GRIDS[p].map((v,i)=>{const c=S.cov[p][i];const cls=['sq'];if(c)cls.push('cov');if(go&&S.shown&&!c&&v===a)cls.push('match');if(S.winner===p&&S.line.includes(i))cls.push('win');
+        return `<button class="${cls.join(' ')}" data-p="${p}" data-i="${i}" ${go?'':'tabindex="-1"'} aria-label="${v}${c?', covered':''}">${v}${c?`<span class="tok" style="background:${PL[p].c}"></span>`:''}</button>`}).join('')}</div>
+      <div class="count">${S.cov[p].filter(Boolean).length} covered</div>`;
+  });
+}
+function roll(){
+  if(S.state!=='roll'||S.winner!=null)return;
+  const n=mode==='make10'?Math.floor(Math.random()*10):1+Math.floor(Math.random()*10);
+  S.state='rolling';render();
+  const fin=()=>{S.dots=n;S.state='find';S.shown=false;$('frame').classList.remove('rolling');drawFrame(n);render()};
+  if(reduce)return fin();
+  $('frame').classList.add('rolling');let k=0;
+  const t=setInterval(()=>{drawFrame(Math.floor(Math.random()*11));if(++k>8){clearInterval(t);fin()}},90);
+}
+function endTurn(){S.dots=null;S.state='roll';S.shown=false;if(S.winner==null)S.cur=1-S.cur;drawFrame(null);render()}
+function tap(el){
+  const p=+el.dataset.p,i=+el.dataset.i,v=GRIDS[p][i];
+  if(S.state!=='find'||p!==S.cur||S.cov[p][i])return;
+  if(v!==answer()){$('hint').textContent=`Not ${v}. Count the ${mode==='make10'?'empty squares':'dots'} again.`;el.classList.remove('miss');void el.offsetWidth;el.classList.add('miss');return}
+  snap();S.cov[p][i]=true;
+  const l=lineOf(p);if(l){S.winner=p;S.line=l}
+  endTurn();
+}
+function none(){
+  if(S.state!=='find')return;
+  if(GRIDS[S.cur].some((v,i)=>v===answer()&&!S.cov[S.cur][i])){$('hint').textContent=`Look again. There is still a ${answer()} on your grid.`;return}
+  endTurn();
+}
+function reset(){fresh();drawFrame(null);$('hint').textContent='';render()}
+
+$('frame').addEventListener('click',roll);$('roll').addEventListener('click',roll);
+$('show').addEventListener('click',()=>{S.shown=true;$('hint').textContent='';render()});
+$('none').addEventListener('click',none);
+document.querySelector('main').addEventListener('click',e=>{const s=e.target.closest('.sq');if(s)tap(s)});
+$('newgame').addEventListener('click',reset);
+$('undo').addEventListener('click',()=>{const h=S.hist.pop();if(!h)return;Object.assign(S,JSON.parse(h));S.dots=null;S.state='roll';S.shown=false;drawFrame(null);$('hint').textContent='';render()});
+document.querySelectorAll('[data-mode]').forEach(b=>b.addEventListener('click',()=>{mode=b.dataset.mode;location.hash=mode==='count'?'count':'make-10';reset()}));
+document.querySelectorAll('[data-win]').forEach(b=>b.addEventListener('click',()=>{need=+b.dataset.win;reset()}));
+if(location.hash==='#count')mode='count';
+reset();
+}
+</script>
+</body>
+</html>

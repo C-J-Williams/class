@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tradesmen</title>
+<meta name="claude:search" content="Tradesmen is a place-value dice game for the classroom whiteboard. Players roll a die and put that many coloured cubes on their ten frame, say how many more they need to make 10, 20 or 30, and trade each full ten frame for a wall or roof section of their house. The first to roll exactly 30 finishes their house and wins. Looks like builders' work mats with ten frames, unifix cubes and a little house frame.">
+<link rel="stylesheet" href="../assets/fonts/fonts.css">
+<style>
+/* VOICE: a busy building site for little builders; cheerful, chunky, readable across the room.
+   IDEA: each player's builder's work mat — two ten frames, a pile of unifix cubes and a house frame to build.
+   PICTURE: the players' mats, each with its house growing from sticks of ten cubes.
+   COLOUR and TYPE: safety-yellow ground with hazard-stripe header, cube colours from the original (red, blue, green, yellow, purple); Fredoka + Nunito.
+   LAYOUT: title, players, then dice tray + mats; mats wrap, tray first on phones. */
+:root{color-scheme:light dark;--bg:light-dark(#fff3c4,#221d0c);--ink:light-dark(#1c1a17,#f6efe3);--card:light-dark(#ffffff,#2d2714);--muted:light-dark(#5d554b,#cdbf9f);--edge:#141414;--hz:#ffc400}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip}
+button{font:inherit;cursor:pointer;color:inherit}
+button:focus-visible{outline:3px solid #1e5bff;outline-offset:3px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<a href="../index.html" style="display:inline-flex;align-items:center;gap:6px;margin:10px max(4vw,14px) 0;padding:6px 14px;min-height:40px;border-radius:999px;background:#fff;color:#141414;border:2px solid #141414;font:800 15px/1.6 Nunito,system-ui,sans-serif;text-decoration:none;position:relative;z-index:5">← All activities</a>
+
+
+<style>
+header{background:repeating-linear-gradient(-45deg,var(--hz) 0 26px,#141414 26px 52px);padding:14px max(4vw,14px)}
+.hd{max-width:1500px;margin:0 auto;display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center}
+header h1{margin:0;font:700 clamp(32px,5vw,48px)/1.05 Fredoka,sans-serif;background:var(--hz);color:#141414;padding:2px 16px;border:4px solid #141414;border-radius:14px}
+.seg{display:flex;flex-wrap:wrap;gap:4px;background:#141414;border-radius:999px;padding:4px}
+.seg button{border:0;border-radius:999px;padding:8px 14px;min-height:44px;background:transparent;color:#fff;font-weight:800}
+.seg button[aria-pressed=true]{background:var(--hz);color:#141414}
+.sp{flex:1}
+</style>
+<header><div class="hd">
+  <h1>Tradesmen</h1>
+  <div class="sp"></div>
+  <div class="seg" role="group" aria-label="Players" id="np"></div>
+</div></header>
+
+<style>
+main{display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);gap:18px;padding:18px max(4vw,14px) 24px;max-width:1500px;margin:0 auto;align-items:start}
+.card{background:var(--card);border:4px solid var(--edge);border-radius:22px;padding:14px;box-shadow:0 6px 0 rgba(0,0,0,.2)}
+.tray{display:grid;gap:14px;position:sticky;top:10px}
+.turn{font:600 22px/1.2 Fredoka,sans-serif;display:flex;gap:10px;align-items:center}
+.turn .sw{width:28px;height:28px;border-radius:6px;border:3px solid #000;flex:none}
+.hint{margin:6px 0 0;color:var(--muted);font-weight:600;font-size:15px}
+.die{width:100px;height:100px;margin:0 auto 12px;border-radius:22px;background:#fff;border:4px solid #141414;display:grid;place-items:center;box-shadow:0 5px 0 #141414;cursor:pointer;padding:0}
+.die:disabled{cursor:default}
+.die.rolling{animation:wob .12s linear infinite}
+@keyframes wob{50%{transform:rotate(9deg) scale(1.05)}}
+.pips{display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);width:66%;height:66%;gap:6%}
+.pips i{border-radius:50%;background:#141414;visibility:hidden}
+.pips i.on{visibility:visible}
+.q{font:600 22px/1.3 Fredoka,sans-serif;text-align:center;min-height:1.3em;margin:6px 0}
+.a{font:600 20px Fredoka,sans-serif;text-align:center;min-height:1.3em;color:var(--muted)}
+.btn{border:0;border-radius:14px;padding:10px 16px;min-height:48px;font-weight:800;background:#141414;color:#fff;box-shadow:0 4px 0 #000}
+.btn.big{width:100%;font-size:22px;font-family:Fredoka,sans-serif;background:var(--hz);color:#141414;box-shadow:0 4px 0 #a67f00}
+.btn.alt{background:light-dark(#efe7d0,#3a3320);color:var(--ink);box-shadow:0 4px 0 light-dark(#c8bb94,#1a160b)}
+.btn.glow{animation:glow 1s ease-in-out infinite}
+@keyframes glow{50%{box-shadow:0 0 0 6px #ff7a00}}
+.btn:disabled{opacity:.45;cursor:default;animation:none}
+.btns{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.win{font:700 24px/1.2 Fredoka,sans-serif;text-align:center;background:var(--hz);color:#141414;border:4px solid var(--edge);border-radius:16px;padding:12px}
+@media(max-width:860px){main{grid-template-columns:minmax(0,1fr)}.tray{position:static}}
+</style>
+<main>
+  <aside class="tray">
+    <div class="win" id="win" hidden></div>
+    <section class="card" aria-live="polite">
+      <div class="turn"><span class="sw" id="sw"></span><span id="who"></span></div>
+      <p class="hint" id="hint"></p>
+    </section>
+    <section class="card">
+      <button class="die" id="die" aria-label="Roll the die"></button>
+      <button class="btn big" id="roll">Roll</button>
+      <div class="q" id="q"></div>
+      <div class="a" id="a"></div>
+      <div class="btns">
+        <button class="btn alt" id="place" disabled>Place all cubes</button>
+        <button class="btn alt" id="show" disabled>Show answer</button>
+        <button class="btn" id="trade" disabled>Trade 10 cubes</button>
+        <button class="btn" id="done" disabled>Next player</button>
+      </div>
+    </section>
+    <section class="card btns">
+      <button class="btn alt" id="undo">Undo</button>
+      <button class="btn alt" id="newgame">New game</button>
+    </section>
+  </aside>
+
+<style>
+.mats{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));gap:16px}
+.mat h2{margin:0 0 8px;font:600 22px/1.2 Fredoka,sans-serif;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.mat h2 .sw{width:24px;height:24px;border-radius:5px;border:3px solid #000}
+.mat h2 em{font:800 14px Nunito,sans-serif;font-style:normal;padding:2px 10px;border-radius:999px;background:#141414;color:#fff}
+.mat.wait{opacity:.72}
+.mat.active{border-color:#ff7a00;box-shadow:0 6px 0 rgba(0,0,0,.2),0 0 0 5px #ff7a00}
+.house{width:100%;max-width:280px;display:block;margin:0 auto}
+.frames{display:grid;gap:8px;margin-top:10px}
+.tf{display:grid;grid-template-columns:repeat(5,1fr);gap:3px;background:#141414;border:4px double #141414;padding:3px;border-radius:6px}
+.tf span{aspect-ratio:1;background:#fff;display:grid;place-items:center}
+.tf.tap{cursor:pointer}
+.tf.tap span.next{background:#fff6b0}
+.cube{width:82%;height:82%;border-radius:4px;border:2px solid #000;position:relative;box-shadow:inset 0 -4px 0 rgba(0,0,0,.2);animation:pop .2s}
+.cube::before{content:"";position:absolute;left:30%;right:30%;top:-22%;height:22%;background:inherit;border:2px solid #000;border-bottom:0;border-radius:3px 3px 0 0}
+@keyframes pop{from{transform:scale(.3)}}
+.sleeve{display:flex;justify-content:space-between;align-items:center;margin-top:10px;padding:6px 12px;border-radius:12px;background:light-dark(#eef5ff,#1c2a3a);border:2px dashed light-dark(#8fb3e6,#4a6a92);font-weight:800}
+.sleeve b{font:700 30px/1 Fredoka,sans-serif}
+</style>
+  <section class="mats" id="mats" aria-label="Players’ work mats"></section>
+</main>
+
+<style>
+.rules{max-width:1500px;margin:0 auto;padding:0 max(4vw,14px) 40px}
+.rules details{background:var(--card);border:4px solid var(--edge);border-radius:22px;padding:14px 18px}
+.rules summary{font:600 20px Fredoka,sans-serif;cursor:pointer}
+.rules p,.rules li{max-width:72ch}
+</style>
+<section class="rules">
+  <details>
+    <summary>How to play</summary>
+    <ol>
+      <li>The first player rolls the die and places that number of unifix cubes of their colour on the empty ten frame. The player writes their total on the plastic sleeve.</li>
+      <li>The other players ask, “How many more do you need to make 10/20/30?”</li>
+      <li>Play continues until one player has completed a ten frame. The player then trades the completed ten frame cubes by joining them together to make one wall or roof section of the house. Left-over cubes are placed on the now empty ten frame.</li>
+      <li>The game is completed when one player has rolled the exact number to get to 30.</li>
+    </ol>
+    <p><b>On the whiteboard:</b> roll, then the student taps the ten frame once for each cube (counting aloud), or taps <i>Place all cubes</i>. The class asks how many more to the next ten; <i>Show answer</i> reveals it. When a ten frame is full, <i>Trade 10 cubes</i> joins them into the next part of the house. If a roll would go past 30, that player waits for their next turn.</p>
+  </details>
+</section>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const PL=[{n:'Red',c:'#ff2a2a'},{n:'Blue',c:'#1e5bff'},{n:'Green',c:'#14a83c'},{n:'Yellow',c:'#ffd700'},{n:'Purple',c:'#8a1fa8'}];
+const PIPS={1:[4],2:[0,8],3:[0,4,8],4:[0,2,6,8],5:[0,2,4,6,8],6:[0,2,3,5,6,8]};
+const PARTS=['left wall','right wall','roof'];
+let np=2,S;
+
+function fresh(){S={tens:Array(np).fill(0),ones:Array(np).fill(0),cur:0,roll:null,toPlace:0,state:'roll',shown:false,winner:null,hist:[]}}
+const total=p=>S.tens[p]*10+S.ones[p];
+const nextTen=t=>Math.min(30,(Math.floor(t/10)+1)*10);
+function snap(){S.hist.push(JSON.stringify(S,(k,v)=>k==='hist'?undefined:v))}
+
+function cube(c){return `<i class="cube" style="background:${c}"></i>`}
+function houseSVG(p){
+  const c=PL[p].c,t=S.tens[p],sz=20;
+  const stick=(x,y,horiz,on)=>Array.from({length:10},(_,k)=>{
+    const X=horiz?x+k*sz:x,Y=horiz?y:y+k*sz;
+    return on?`<rect x="${X+1}" y="${Y+1}" width="${sz-2}" height="${sz-2}" rx="3" fill="${c}" stroke="#000" stroke-width="2"/><rect x="${X+4}" y="${Y+sz-6}" width="${sz-8}" height="3" fill="rgba(0,0,0,.18)"/>`
+             :`<rect x="${X+1}" y="${Y+1}" width="${sz-2}" height="${sz-2}" rx="3" fill="none" stroke="#9a9384" stroke-width="2" stroke-dasharray="4 3"/>`;
+  }).join('');
+  // roof spans the top; walls hang below each end
+  return `<svg class="house" viewBox="0 0 260 262" role="img" aria-label="${PL[p].n}'s house: ${t} of 3 parts built">
+    <path d="M10 250 H250" stroke="#7a5c2e" stroke-width="6" stroke-linecap="round"/>
+    <rect x="104" y="170" width="52" height="78" rx="4" style="fill:light-dark(#f4ead2,#3a3320)" stroke="#9a9384" stroke-width="2"/>
+    <circle cx="146" cy="210" r="4" fill="#9a9384"/>
+    <rect x="66" y="80" width="40" height="40" style="fill:light-dark(#e6f3ff,#1c2a3a)" stroke="#9a9384" stroke-width="2"/>
+    <rect x="154" y="80" width="40" height="40" style="fill:light-dark(#e6f3ff,#1c2a3a)" stroke="#9a9384" stroke-width="2"/>
+    <g>${stick(30,48,false,t>=1)}</g>
+    <g>${stick(210,48,false,t>=2)}</g>
+    <g>${stick(30,26,true,t>=3)}</g>
+    <text x="130" y="16" text-anchor="middle" font-family="Fredoka,sans-serif" font-weight="600" font-size="14" fill="currentColor">${t>=3?'House finished!':`Next: ${PARTS[t]}`}</text>
+  </svg>`;
+}
+function framesHTML(p,tap){
+  const o=S.ones[p],c=PL[p].c;
+  const f=(start,isTap)=>`<div class="tf${isTap?' tap':''}" data-p="${p}">${Array.from({length:10},(_,k)=>{const n=start+k;return `<span class="${isTap&&n===o?'next':''}">${n<o?cube(c):''}</span>`}).join('')}</div>`;
+  return `<div class="frames">${f(0,tap&&o<10)}${f(10,tap&&o>=10)}</div>`;
+}
+function render(){
+  $('np').innerHTML=[2,3,4,5].map(n=>`<button data-np="${n}" aria-pressed="${n===np}">${n} players</button>`).join('');
+  const p=S.cur,P=PL[p],t=total(p);
+  $('sw').style.background=P.c;
+  $('who').textContent=S.winner!=null?`${PL[S.winner].n} finished the house!`:`${P.n}’s turn`;
+  $('die').innerHTML=S.roll?`<div class="pips">${Array.from({length:9},(_,k)=>`<i class="${PIPS[S.roll].includes(k)?'on':''}"></i>`).join('')}</div>`:'<span style="font:700 40px Fredoka">?</span>';
+  $('die').disabled=$('roll').disabled=S.state!=='roll'||S.winner!=null;
+  $('place').disabled=S.state!=='place';
+  const full=S.ones[p]>=10;
+  $('trade').disabled=!(S.state==='after'&&full);$('trade').classList.toggle('glow',S.state==='after'&&full);
+  $('done').disabled=S.winner!=null||(!(S.state==='after'&&!full)&&S.state!=='bust');
+  $('show').disabled=S.state!=='after'||S.shown||t>=30;
+  const target=nextTen(t);
+  $('q').textContent=S.state==='after'&&t<30?`How many more do you need to make ${target}?`:S.state==='place'?`Place ${S.toPlace} more cube${S.toPlace===1?'':'s'}`:'';
+  $('a').textContent=S.shown&&S.state==='after'?`${t} + ${target-t} = ${target}`:'';
+  let h;
+  if(S.winner!=null)h='Press New game to build again.';
+  else if(S.state==='roll')h=`${P.n}, roll the die.`;
+  else if(S.state==='rolling')h='Rolling…';
+  else if(S.state==='place')h=`Tap the ten frame to add each cube and count aloud.`;
+  else if(S.state==='bust')h=`A ${S.roll} would take you past 30. You need exactly ${30-t}. Wait for your next turn.`;
+  else if(full&&total(p)===30)h='Exactly 30! Trade your last 10 cubes to finish the roof.';
+  else if(full)h='Your ten frame is full! Trade the 10 cubes for a section of your house.';
+  else h=`Write ${t} on your sleeve. Everyone asks: how many more to make ${target}?`;
+  $('hint').textContent=h;
+  $('undo').disabled=!S.hist.length||S.state==='rolling';
+  $('win').hidden=S.winner==null;if(S.winner!=null)$('win').textContent=`${PL[S.winner].n} rolled exactly 30 and finished the house!`;
+  $('mats').innerHTML=Array.from({length:np},(_,i)=>{
+    const act=S.winner==null&&i===p;
+    return `<article class="card mat${act?' active':S.winner==null?' wait':''}"><h2><span class="sw" style="background:${PL[i].c}"></span>${PL[i].n}${act?' <em>Building</em>':''}</h2>
+      ${houseSVG(i)}${framesHTML(i,act&&S.state==='place')}
+      <div class="sleeve"><span>My total</span><b>${total(i)}</b></div></article>`;
+  }).join('');
+}
+function roll(){
+  if(S.state!=='roll'||S.winner!=null)return;
+  const n=1+Math.floor(Math.random()*6);S.state='rolling';render();
+  const fin=()=>{snap();S.roll=n;const t=total(S.cur);if(t+n>30){S.state='bust'}else{S.toPlace=n;S.state='place'}$('die').classList.remove('rolling');render()};
+  if(reduce)return fin();
+  $('die').classList.add('rolling');let k=0;
+  const iv=setInterval(()=>{const r=1+Math.floor(Math.random()*6);$('die').innerHTML=`<div class="pips">${Array.from({length:9},(_,j)=>`<i class="${PIPS[r].includes(j)?'on':''}"></i>`).join('')}</div>`;if(++k>9){clearInterval(iv);fin()}},80);
+}
+function addCube(){
+  if(S.state!=='place')return;
+  S.ones[S.cur]++;S.toPlace--;
+  if(!S.toPlace){S.state='after';S.shown=false}
+  render();
+}
+function placeAll(){while(S.state==='place')addCube()}
+function trade(){
+  if(S.state!=='after'||S.ones[S.cur]<10)return;
+  snap();S.ones[S.cur]-=10;S.tens[S.cur]++;
+  if(total(S.cur)===30)S.winner=S.cur;
+  render();
+}
+function done(){S.roll=null;S.state='roll';S.shown=false;S.cur=(S.cur+1)%np;render()}
+function reset(){fresh();render()}
+
+$('die').addEventListener('click',roll);$('roll').addEventListener('click',roll);
+$('place').addEventListener('click',placeAll);
+$('mats').addEventListener('click',e=>{if(e.target.closest('.tf.tap'))addCube()});
+$('show').addEventListener('click',()=>{S.shown=true;render()});
+$('trade').addEventListener('click',trade);
+$('done').addEventListener('click',done);
+$('newgame').addEventListener('click',reset);
+$('undo').addEventListener('click',()=>{const h=S.hist.pop();if(!h)return;const hist=S.hist;S=JSON.parse(h);S.hist=hist;S.roll=null;S.state='roll';S.shown=false;S.toPlace=0;render()});
+$('np').addEventListener('click',e=>{const b=e.target.closest('button');if(b){np=+b.dataset.np;reset()}});
+reset();
+}
+</script>
+</body>
+</html>

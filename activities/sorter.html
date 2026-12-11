@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Item Sorter</title>
+<meta name="description" content="Drag words or pictures into the right groups, then check, reset or solve. Includes parts of speech, animals, maths operations, technology, landforms and states of matter, and you can make your own sorts.">
+<link rel="stylesheet" href="../assets/fonts/fonts.css">
+<style>
+/* VOICE: bright classroom sorting mat; clear labels, chunky cards.
+   IDEA: labelled sorting trays on a desk with a pile of word cards waiting below.
+   PICTURE: the category trays and the card pile, filling the screen.
+   COLOUR and TYPE: deep blue desk (from the original), coloured tray headers, white cards; Fredoka + Nunito.
+   LAYOUT: title + activity picker, trays grid, card pile, action bar; stacks on phones. */
+:root{color-scheme:light dark;--bg:light-dark(#0f4c75,#08263a);--ink:#fff;--card:#fff;--edge:#141414;--tray:light-dark(rgba(255,255,255,.14),rgba(255,255,255,.08));--ok:#14a83c;--bad:#e3121b;--acc:#ffd23f}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip;min-height:100vh}
+h1,h2{font-family:Fredoka,Nunito,sans-serif}
+button,input,select,textarea{font:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--acc);outline-offset:3px}
+.home{display:inline-flex;align-items:center;gap:6px;font-weight:800;color:inherit;text-decoration:none;padding:8px 14px;border-radius:999px;border:3px solid currentColor;min-height:44px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;padding:12px max(3vw,14px);max-width:1500px;margin:0 auto}
+header h1{margin:0;font-size:clamp(28px,3.6vw,42px);line-height:1.05}
+.sp{flex:1}
+select{border:3px solid var(--edge);border-radius:12px;padding:6px 10px;min-height:46px;background:#fff;color:#141414;font-weight:800;max-width:100%}
+</style>
+<header>
+  <a class="home" href="../index.html">← All activities</a>
+  <h1 id="title">Item Sorter</h1>
+  <div class="sp"></div>
+  <select id="pick" aria-label="Choose a sorting activity"></select>
+</header>
+
+<style>
+main{max-width:1500px;margin:0 auto;padding:0 max(3vw,14px) 30px;display:grid;gap:14px}
+.trays{display:grid;grid-template-columns:repeat(var(--n,4),minmax(0,1fr));gap:12px}
+.tray{background:var(--tray);border:3px solid rgba(255,255,255,.6);border-radius:18px;min-height:clamp(150px,26vh,300px);display:flex;flex-direction:column;transition:background .15s,border-color .15s}
+.tray h2{margin:0;padding:8px 12px;font-size:clamp(18px,2vw,24px);border-radius:14px 14px 0 0;color:#141414;text-align:center}
+.tray .in{flex:1;display:flex;flex-wrap:wrap;align-content:flex-start;gap:8px;padding:10px}
+.tray.over,.tray.target{background:rgba(255,210,63,.25);border-color:var(--acc)}
+.pile{min-height:120px;border:3px dashed rgba(255,255,255,.55);border-radius:18px;padding:12px;display:flex;flex-wrap:wrap;gap:10px;justify-content:center;align-content:flex-start}
+.pile.over,.pile.target{border-color:var(--acc);background:rgba(255,210,63,.12)}
+.pile:empty::before{content:"All sorted! Press Check to see how you went.";color:rgba(255,255,255,.75);font-weight:700;align-self:center}
+.item{position:relative;background:var(--card);color:#141414;border:3px solid var(--edge);border-radius:12px;padding:8px 14px;font:600 clamp(18px,1.8vw,24px)/1.2 Fredoka,sans-serif;touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab;box-shadow:0 4px 0 rgba(0,0,0,.35)}
+.item.img{padding:4px;width:clamp(80px,9vw,120px);aspect-ratio:1}
+.item.img img{width:100%;height:100%;object-fit:contain;display:block;pointer-events:none}
+.item.sel{outline:4px solid var(--acc);outline-offset:2px}
+.item.ok{border-color:var(--ok);box-shadow:0 4px 0 var(--ok)}
+.item.bad{border-color:var(--bad);box-shadow:0 4px 0 var(--bad)}
+.item.ok::after,.item.bad::after{position:absolute;top:-12px;right:-10px;width:26px;height:26px;border-radius:50%;color:#fff;font:800 16px/26px Nunito,sans-serif;text-align:center;border:2px solid #fff}
+.item.ok::after{content:"✓";background:var(--ok)}
+.item.bad::after{content:"✗";background:var(--bad)}
+.ghost{position:fixed;z-index:50;pointer-events:none;transform:rotate(-3deg) scale(1.06);box-shadow:0 12px 24px rgba(0,0,0,.4)}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:center}
+.btn{border:0;border-radius:14px;padding:10px 18px;min-height:48px;font-weight:800;background:#fff;color:#141414;box-shadow:0 4px 0 rgba(0,0,0,.35)}
+.btn.main{background:var(--acc)}
+.score{font:600 22px Fredoka,sans-serif;min-width:8em;text-align:center}
+@media(max-width:700px){.trays{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+<main>
+  <section class="trays" id="trays" aria-label="Groups"></section>
+  <section class="pile" id="pile" aria-label="Cards to sort"></section>
+  <div class="bar">
+    <button class="btn main" id="check">Check</button>
+    <button class="btn" id="reset">Reset</button>
+    <button class="btn" id="solve">Solve</button>
+    <span class="score" id="score" aria-live="polite"></span>
+    <button class="btn" id="make">Make your own</button>
+    <button class="btn" id="open">Open a file</button>
+    <input type="file" id="file" accept=".json,application/json" hidden>
+  </div>
+  <p style="text-align:center;margin:0;color:rgba(255,255,255,.8);font-size:15px">Drag a card into a group, or tap a card and then tap the group.</p>
+</main>
+
+<style>
+dialog{border:3px solid var(--edge);border-radius:22px;background:#fffdf8;color:#141414;padding:20px;width:min(640px,94vw)}
+dialog::backdrop{background:rgba(0,0,0,.55)}
+dialog h2{margin:0 0 6px}
+dialog label{display:block;font-weight:800;margin:10px 0 4px}
+dialog input,dialog textarea{width:100%;border:3px solid var(--edge);border-radius:12px;padding:8px 10px}
+dialog textarea{min-height:180px;font-family:Nunito,sans-serif}
+dialog .help{font-size:14px;color:#5d554b;margin:4px 0 0}
+dialog .err{color:var(--bad);font-weight:800;min-height:1.3em}
+dialog .btn{box-shadow:0 4px 0 #c9bca5;background:#efe7d8}
+dialog .btn.main{background:var(--acc);box-shadow:0 4px 0 #b89300}
+.credit{max-width:1500px;margin:0 auto;padding:0 max(3vw,14px) 20px;font-size:13px;color:rgba(255,255,255,.7)}
+.credit a{color:inherit}
+</style>
+<dialog id="dlg">
+  <form method="dialog" id="form">
+    <h2>Make your own sort</h2>
+    <label for="mTitle">Title</label>
+    <input id="mTitle" placeholder="Living and non-living">
+    <label for="mBody">Groups and cards</label>
+    <textarea id="mBody" placeholder="Living: tree, dog, mushroom, person&#10;Non-living: rock, chair, cloud, water"></textarea>
+    <p class="help">One group per line: the group name, a colon, then the cards separated by commas. Up to 8 groups.</p>
+    <div class="err" id="mErr"></div>
+    <div class="bar" style="justify-content:flex-end">
+      <button class="btn" value="cancel" formnovalidate>Cancel</button>
+      <button class="btn" type="button" id="del" hidden>Delete</button>
+      <button class="btn" type="button" id="dl">Save as file</button>
+      <button class="btn main" value="ok">Use this sort</button>
+    </div>
+  </form>
+</dialog>
+<p class="credit">Animal pictures: stickers by Prosymbols Premium, Surfsup.Vector, Stickers and Park Jisun from <a href="https://www.flaticon.com/">Flaticon</a>.</p>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const A='../assets/sorter/';
+const BUILT=[
+ {title:'Parts of Speech Sort',categories:['Noun','Verb','Adjective','Adverb'],items:[['dog','Noun'],['run','Verb'],['yellow','Adjective'],['quickly','Adverb'],['teacher','Noun'],['slowly','Adverb'],['blue','Adjective'],['jump','Verb']]},
+ {title:'Animal Picture Sort',categories:['Farm Animals','Wild Animals'],items:[['chicken','Farm Animals',1],['cow','Farm Animals',1],['sheep','Farm Animals',1],['elephant','Wild Animals',1],['lion','Wild Animals',1],['zebra','Wild Animals',1]]},
+ {title:'Animal Classification Sort',categories:['Mammal','Reptile','Bird','Fish','Amphibian'],items:[['Lion','Mammal'],['Eagle','Bird'],['Shark','Fish'],['Frog','Amphibian'],['Snake','Reptile'],['Elephant','Mammal'],['Crocodile','Reptile'],['Salmon','Fish'],['Penguin','Bird'],['Dog','Mammal'],['Toad','Amphibian'],['Parrot','Bird']]},
+ {title:'Operation Match',categories:['Addition','Subtraction','Multiplication','Division'],items:[['5 + 3','Addition'],['9 − 4','Subtraction'],['6 × 7','Multiplication'],['20 ÷ 5','Division'],['12 + 8','Addition'],['15 − 6','Subtraction'],['3 × 9','Multiplication'],['100 ÷ 10','Division'],['4 + 11','Addition'],['18 ÷ 3','Division'],['7 × 8','Multiplication'],['14 − 2','Subtraction']]},
+ {title:'Technology Device Categories',categories:['Input Device','Output Device','Storage Device','Processing Device'],items:[['Keyboard','Input Device'],['Monitor','Output Device'],['Hard Drive','Storage Device'],['CPU','Processing Device'],['Mouse','Input Device'],['Printer','Output Device'],['USB Flash Drive','Storage Device'],['Graphics Card','Processing Device'],['Scanner','Input Device'],['Speakers','Output Device'],['SSD','Storage Device'],['RAM','Processing Device']]},
+ {title:'Geography: Landform Types',categories:['Mountain','River','Desert','Island','Forest'],items:[['Sahara','Desert'],['Amazon','River'],['Everest','Mountain'],['Greenland','Island'],['Black Forest','Forest'],['Nile','River'],['Gobi','Desert'],['Rocky Mountains','Mountain'],['Borneo','Island'],['Sherwood','Forest'],['Danube','River'],['Andes','Mountain']]},
+ {title:'Science: States of Matter',categories:['Solid','Liquid','Gas'],items:[['Ice','Solid'],['Water','Liquid'],['Steam','Gas'],['Rock','Solid'],['Milk','Liquid'],['Oxygen','Gas'],['Wood','Solid'],['Juice','Liquid'],['Carbon Dioxide','Gas'],['Plastic','Solid'],['Petrol','Liquid'],['Helium','Gas']]}
+].map(a=>({title:a.title,categories:a.categories,items:a.items.map(([c,ans,img])=>img?{type:'image',content:A+c+'.webp',alt:c,answer:ans}:{type:'text',content:c,answer:ans})}));
+const HUES=['#ffd23f','#7fe0a0','#8fc8ff','#ffb08a','#e2a8ff','#9ff0ee','#ffc2df','#d8f08a'];
+const KEY='itemSorterCustom';
+const store={get(){try{return JSON.parse(localStorage.getItem(KEY))||[]}catch(e){return []}},set(v){try{localStorage.setItem(KEY,JSON.stringify(v))}catch(e){}}};
+let act=null,items=[],sel=null,custom=store.get(),fileAct=null,editing=-1;
+
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+function fillPick(val){
+  $('pick').innerHTML=`<optgroup label="Activities">${BUILT.map((a,i)=>`<option value="b${i}">${esc(a.title)}</option>`).join('')}</optgroup>`+
+    (custom.length?`<optgroup label="My sorts">${custom.map((a,i)=>`<option value="c${i}">${esc(a.title)}</option>`).join('')}</optgroup>`:'')+
+    (fileAct?`<optgroup label="From a file"><option value="f">${esc(fileAct.title)}</option></optgroup>`:'');
+  if(val)$('pick').value=val;
+}
+function valid(d){return d&&Array.isArray(d.categories)&&d.categories.length&&Array.isArray(d.items)&&d.items.every(it=>it&&it.content!=null&&it.answer!=null)}
+function load(d){
+  act=d;$('title').textContent=d.title||'Item Sorter';document.title=(d.title||'Item Sorter')+' · Item Sorter';
+  items=shuffle(d.items.map((it,i)=>({...it,id:i,at:-1,mark:null})));sel=null;
+  const n=d.categories.length;$('trays').style.setProperty('--n',n<=4?n:Math.ceil(n/2));
+  $('trays').innerHTML=d.categories.map((c,i)=>`<div class="tray" data-c="${i}"><h2 style="background:${HUES[i%HUES.length]}">${esc(c)}</h2><div class="in"></div></div>`).join('');
+  $('score').textContent='';render();
+}
+function itemHTML(it){
+  const cls=['item'];if(it.type==='image')cls.push('img');if(sel===it.id)cls.push('sel');if(it.mark)cls.push(it.mark);
+  const body=it.type==='image'?`<img src="${esc(it.content)}" alt="${esc(it.alt||'picture')}" draggable="false">`:esc(it.content);
+  return `<div class="${cls.join(' ')}" data-id="${it.id}" tabindex="0" role="button" aria-label="${esc(it.type==='image'?(it.alt||'picture'):it.content)}">${body}</div>`;
+}
+function render(){
+  $('pile').innerHTML=items.filter(it=>it.at<0).map(itemHTML).join('');
+  document.querySelectorAll('.tray').forEach(t=>{t.querySelector('.in').innerHTML=items.filter(it=>it.at===+t.dataset.c).map(itemHTML).join('');t.classList.toggle('target',sel!=null)});
+  $('pile').classList.toggle('target',sel!=null&&items.find(i=>i.id===sel)?.at>=0);
+}
+function moveTo(id,at){const it=items.find(i=>i.id===id);if(!it)return;it.at=at;it.mark=null;sel=null;$('score').textContent='';render()}
+
+/* drag with pointer events (mouse, touch and pen) */
+let drag=null;
+document.addEventListener('pointerdown',e=>{
+  const el=e.target.closest('.item');if(!el||e.button>0)return;
+  const r=el.getBoundingClientRect();
+  drag={id:+el.dataset.id,el,sx:e.clientX,sy:e.clientY,dx:e.clientX-r.left,dy:e.clientY-r.top,w:r.width,moved:false,ghost:null,over:null};
+  el.setPointerCapture?.(e.pointerId);
+});
+document.addEventListener('pointermove',e=>{
+  if(!drag)return;
+  if(!drag.moved&&Math.hypot(e.clientX-drag.sx,e.clientY-drag.sy)<8)return;
+  if(!drag.moved){drag.moved=true;const g=drag.el.cloneNode(true);g.classList.add('ghost');g.classList.remove('sel','ok','bad');g.style.width=drag.w+'px';document.body.appendChild(g);drag.ghost=g;drag.el.style.opacity='.25'}
+  drag.ghost.style.left=e.clientX-drag.dx+'px';drag.ghost.style.top=e.clientY-drag.dy+'px';
+  const t=document.elementFromPoint(e.clientX,e.clientY)?.closest('.tray,.pile');
+  if(t!==drag.over){drag.over?.classList.remove('over');t?.classList.add('over');drag.over=t}
+});
+function endDrag(e,cancel){
+  if(!drag)return;const d=drag;drag=null;
+  d.ghost?.remove();d.el.style.opacity='';d.over?.classList.remove('over');
+  if(!d.moved){if(!cancel){sel=sel===d.id?null:d.id;render()}return}
+  if(cancel||!d.over)return;
+  moveTo(d.id,d.over.classList.contains('pile')?-1:+d.over.dataset.c);
+}
+document.addEventListener('pointerup',e=>endDrag(e,false));
+document.addEventListener('pointercancel',e=>endDrag(e,true));
+/* tap a tray after selecting a card */
+document.addEventListener('click',e=>{
+  if(sel==null||e.target.closest('.item'))return;
+  const t=e.target.closest('.tray,.pile');if(t)moveTo(sel,t.classList.contains('pile')?-1:+t.dataset.c);
+});
+document.addEventListener('keydown',e=>{
+  const el=e.target.closest?.('.item');
+  if(el&&(e.key==='Enter'||e.key===' ')){e.preventDefault();sel=sel===+el.dataset.id?null:+el.dataset.id;render();document.querySelector(`.item[data-id="${el.dataset.id}"]`)?.focus()}
+  else if(sel!=null&&/^[1-8]$/.test(e.key)&&+e.key<=act.categories.length)moveTo(sel,+e.key-1);
+  else if(e.key==='Escape'&&sel!=null){sel=null;render()}
+});
+
+/* actions */
+$('check').addEventListener('click',()=>{
+  let ok=0;items.forEach(it=>{if(it.at<0){it.mark=null;return}it.mark=act.categories[it.at]===it.answer?'ok':'bad';if(it.mark==='ok')ok++});
+  const left=items.filter(i=>i.at<0).length;
+  $('score').textContent=`${ok} of ${items.length} correct`+(left?` · ${left} still to sort`:'');render();
+});
+$('reset').addEventListener('click',()=>load(act));
+$('solve').addEventListener('click',()=>{items.forEach(it=>{it.at=act.categories.indexOf(it.answer);it.mark='ok'});sel=null;$('score').textContent='Solved';render()});
+$('pick').addEventListener('change',()=>{const v=$('pick').value;load(v[0]==='b'?BUILT[+v.slice(1)]:v[0]==='c'?custom[+v.slice(1)]:fileAct);try{localStorage.setItem(KEY+'Last',v)}catch(e){}});
+$('open').addEventListener('click',()=>$('file').click());
+$('file').addEventListener('change',async e=>{
+  const f=e.target.files[0];if(!f)return;
+  try{const d=JSON.parse(await f.text());if(!valid(d))throw 0;fileAct=d;fillPick('f');load(d)}catch(err){$('score').textContent='That file isn’t a sorting activity.'}
+  e.target.value='';
+});
+
+/* make your own */
+function toText(d){return d.categories.map(c=>`${c}: ${d.items.filter(i=>i.answer===c&&i.type!=='image').map(i=>i.content).join(', ')}`).join('\n')}
+function parse(){
+  const title=$('mTitle').value.trim()||'My sort',cats=[],its=[];
+  for(const line of $('mBody').value.split('\n')){
+    if(!line.trim())continue;const k=line.indexOf(':');if(k<1)return {err:`Add a colon after the group name: “${line.trim().slice(0,30)}”`};
+    const c=line.slice(0,k).trim();cats.push(c);line.slice(k+1).split(',').map(s=>s.trim()).filter(Boolean).forEach(s=>its.push({type:'text',content:s,answer:c}));
+  }
+  if(cats.length<2)return {err:'Add at least two groups, one per line.'};
+  if(cats.length>8)return {err:'Use 8 groups or fewer.'};
+  if(!its.length)return {err:'Add some cards after the colons.'};
+  return {title,categories:cats,items:its};
+}
+$('make').addEventListener('click',()=>{
+  const v=$('pick').value;editing=v[0]==='c'?+v.slice(1):-1;
+  $('mTitle').value=editing>=0?custom[editing].title:'';$('mBody').value=editing>=0?toText(custom[editing]):'';
+  $('del').hidden=editing<0;$('mErr').textContent='';$('dlg').showModal();
+});
+$('form').addEventListener('submit',e=>{
+  if(e.submitter&&e.submitter.value==='cancel')return;
+  const d=parse();if(d.err){e.preventDefault();$('mErr').textContent=d.err;return}
+  if(editing>=0)custom[editing]=d;else{custom.push(d);editing=custom.length-1}
+  store.set(custom);fillPick('c'+editing);load(d);
+});
+$('del').addEventListener('click',()=>{if(editing<0)return;custom.splice(editing,1);store.set(custom);$('dlg').close();fillPick('b0');load(BUILT[0])});
+$('dl').addEventListener('click',()=>{
+  const d=parse();if(d.err){$('mErr').textContent=d.err;return}
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(d,null,2)],{type:'application/json'}));
+  a.download=d.title.replace(/[^\w\- ]+/g,'').trim().replace(/\s+/g,'_').toLowerCase()+'.json';document.body.appendChild(a);a.click();a.remove();
+});
+
+fillPick();
+let start='b0';try{const l=localStorage.getItem(KEY+'Last');if(l&&(l[0]==='b'&&BUILT[+l.slice(1)]||l[0]==='c'&&custom[+l.slice(1)]))start=l}catch(e){}
+$('pick').value=start;load(start[0]==='b'?BUILT[+start.slice(1)]:custom[+start.slice(1)]);
+}
+</script>
+</body>
+</html>

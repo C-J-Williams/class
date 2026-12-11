@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Clear the Board</title>
+<meta name="claude:search" content="Seven versions of the Clear the Board maths dice game for the classroom whiteboard. Two players each place ten counters in numbered columns, then take turns rolling dice; if they have a counter in the column of the total they take it off, and the first to clear all their counters wins. A tally of rolled totals helps discuss which totals come up most often. Looks like a printed grid game board with numbered columns, blue and green counters and dice.">
+<link rel="stylesheet" href="../assets/fonts/fonts.css">
+<style>
+/* VOICE: classroom game mat, plain and bold, readable from the back of the room.
+   IDEA: the photocopied grid board with numbered columns, and a cup of blue and green counters.
+   PICTURE: the board itself, big, with the dice tray beside it and a tally of rolls under the columns.
+   COLOUR and TYPE: white mat with double black rules on a warm cream ground; blue and green counters; Fredoka + Nunito.
+   LAYOUT: title and version picker, board + tray side by side; tray under the board on phones. */
+:root{color-scheme:light dark;--bg:light-dark(#fff4d6,#1b1410);--ink:light-dark(#1c1a17,#f6efe3);--mat:light-dark(#ffffff,#2a211b);--muted:light-dark(#5d554b,#c9bba8);--edge:light-dark(#1c1a17,#0b0806);--cell:light-dark(#ffffff,#f4efe6)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip}
+h1,.f{font-family:Fredoka,Nunito,sans-serif}
+button{font:inherit;cursor:pointer;color:inherit}
+button:focus-visible{outline:3px solid #ff9900;outline-offset:3px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<a href="../index.html" style="display:inline-flex;align-items:center;gap:6px;margin:10px max(4vw,14px) 0;padding:6px 14px;min-height:40px;border-radius:999px;background:#fff;color:#141414;border:2px solid #141414;font:800 15px/1.6 Nunito,system-ui,sans-serif;text-decoration:none;position:relative;z-index:5">← All activities</a>
+
+
+<style>
+header{padding:16px max(4vw,14px) 8px;max-width:1400px;margin:0 auto}
+header h1{margin:0 0 10px;font-size:clamp(32px,5vw,46px);line-height:1.05}
+header h1 span{color:var(--muted);font-weight:500;font-size:.55em}
+.games{display:flex;flex-wrap:wrap;gap:8px}
+.games button{border:3px solid var(--edge);border-radius:14px;padding:6px 12px;min-height:44px;background:var(--mat);font-weight:800;font-size:15px;text-align:left;line-height:1.2}
+.games button small{display:block;font-weight:600;color:var(--muted);font-size:13px}
+.games button[aria-pressed=true]{background:#ffe14d;color:#1c1a17}
+.games button[aria-pressed=true] small{color:#4a3f00}
+@media(max-width:860px){.games{flex-wrap:nowrap;overflow-x:auto;padding-bottom:6px}.games button{flex:none}}
+</style>
+<header>
+  <h1>Clear the Board <span id="sub">1 die</span></h1>
+  <nav class="games" id="games" aria-label="Choose a version"></nav>
+</header>
+
+<style>
+main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,320px);gap:18px;padding:8px max(4vw,14px) 28px;max-width:1400px;margin:0 auto;align-items:start}
+.mat{background:var(--mat);border:4px solid var(--edge);border-radius:22px;padding:clamp(8px,2vw,18px);overflow-x:auto}
+.grid{display:grid;grid-template-columns:repeat(var(--cols),minmax(36px,1fr));gap:4px;background:var(--edge);border:4px double var(--edge);padding:4px;min-width:calc(var(--cols)*40px);max-width:900px;margin:0 auto}
+.col{display:grid;grid-template-rows:repeat(var(--rows),1fr) auto auto;gap:4px;border-radius:4px;transition:box-shadow .2s}
+.c{background:var(--cell);aspect-ratio:var(--ar);display:grid;place-items:center;border:3px double #1c1a17;padding:0}
+.c{position:relative;overflow:hidden}.c .tok{position:absolute;inset:0;margin:auto;height:72%;width:auto;max-width:72%;aspect-ratio:1;border-radius:50%;border:2px solid #000;box-shadow:0 3px 0 rgba(0,0,0,.35);opacity:.9}
+.lab{background:var(--cell);color:#1c1a17;border:3px double #1c1a17;display:grid;place-items:center;font:600 clamp(16px,2.6vw,30px)/1.6 Fredoka,sans-serif;padding:4px 0}
+.tally{background:light-dark(#f3ecdf,#3a2e25);color:var(--ink);text-align:center;font-size:13px;font-weight:800;padding:2px 0;border-radius:3px}
+.tally i{display:block;height:4px;margin:2px auto 0;background:#ff9900;border-radius:2px;max-width:90%}
+.mode-setup .c{cursor:pointer}
+.col.target{cursor:pointer}
+.col.target:hover .lab{background:#fff6b0}
+.mode-play.find .lab{box-shadow:inset 0 0 0 3px #ff00aa}
+.col.hit .lab{background:#ffe14d}
+.col.miss{animation:shake .35s}
+@keyframes shake{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;justify-content:space-between;align-items:center;margin-top:10px;font-weight:700;font-size:15px}
+@media(max-width:860px){main{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.grid{grid-template-columns:repeat(var(--cols),minmax(26px,1fr));min-width:calc(var(--cols)*29px);gap:2px;padding:2px}.c,.lab{border-width:2px}.lab{font-size:15px}.tally{font-size:11px}}
+</style>
+<main>
+  <section class="mat" aria-label="Game board">
+    <div class="grid" id="grid"></div>
+    <div class="legend"><span id="counts"></span><span style="color:var(--muted)">Bottom row: how many times each total has been rolled</span></div>
+  </section>
+
+<style>
+.tray{display:grid;gap:14px}
+.card{background:var(--mat);border:4px solid var(--edge);border-radius:22px;padding:14px}
+.turn{display:flex;align-items:center;gap:10px;font:600 22px/1.2 Fredoka,sans-serif}
+.turn .dot{width:30px;height:30px;border-radius:50%;border:3px solid #000;flex:none}
+.hint{margin:6px 0 0;color:var(--muted);font-weight:600;font-size:15px}
+.dice{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;align-items:center;min-height:100px;margin-bottom:10px}
+.die{width:86px;height:86px;border-radius:18px;background:linear-gradient(145deg,#3aa0ff,#0b56c9);color:#fff;display:grid;place-items:center;font:700 38px/1 Fredoka,sans-serif;box-shadow:0 5px 0 #073a88,inset 0 3px 0 rgba(255,255,255,.35);text-align:center}
+.die.red{background:linear-gradient(145deg,#ff6a5a,#c4140a);box-shadow:0 5px 0 #7c0c05,inset 0 3px 0 rgba(255,255,255,.35)}
+.die.op{background:linear-gradient(145deg,#ffb347,#e06c00);box-shadow:0 5px 0 #8a4300,inset 0 3px 0 rgba(255,255,255,.35);font-family:Nunito,sans-serif;font-weight:800}
+.die.word{font-size:21px}
+.die.rolling{animation:wob .12s linear infinite}
+@keyframes wob{50%{transform:rotate(9deg) scale(1.05)}}
+.pips{display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);width:66%;height:66%;gap:6%}
+.pips i{border-radius:50%;background:#fff;visibility:hidden}
+.pips i.on{visibility:visible}
+.btn{border:0;border-radius:14px;padding:10px 16px;min-height:48px;font-weight:800;background:#ffe14d;color:#3a2a00;box-shadow:0 4px 0 #c9a600}
+.btn.big{width:100%;font-size:22px;font-family:Fredoka,sans-serif}
+.btn.alt{background:light-dark(#efe7d8,#3a2e25);color:var(--ink);box-shadow:0 4px 0 light-dark(#c9bca5,#1c1510)}
+.btn:disabled{opacity:.45;cursor:default}
+.btns{display:flex;flex-wrap:wrap;gap:8px}
+.total{text-align:center;font:600 24px/1.3 Fredoka,sans-serif;min-height:1.4em;margin:8px 0}
+.win{font:700 26px/1.2 Fredoka,sans-serif;text-align:center;background:#ffe14d;color:#3a2a00;border-radius:16px;padding:12px}
+</style>
+  <aside class="tray">
+    <div class="win" id="win" hidden></div>
+    <section class="card" aria-live="polite">
+      <div class="turn"><span class="dot" id="dot"></span><span id="who">Blue</span></div>
+      <p class="hint" id="hint"></p>
+    </section>
+    <section class="card" id="setupCard">
+      <p style="margin:0 0 10px;font-weight:700">Tap squares to place your 10 counters. Tap one again to move it.</p>
+      <div class="btns">
+        <button class="btn alt" id="rand">Place randomly</button>
+        <button class="btn" id="done" disabled>Done</button>
+      </div>
+    </section>
+    <section class="card" id="playCard" hidden>
+      <div class="dice" id="dice"></div>
+      <button class="btn big" id="roll">Roll</button>
+      <div class="total" id="total"></div>
+      <div class="btns">
+        <button class="btn alt" id="none" disabled>No counter there</button>
+        <button class="btn alt" id="show" disabled>Show total</button>
+      </div>
+    </section>
+    <section class="card">
+      <div class="btns">
+        <button class="btn alt" id="undo">Undo</button>
+        <button class="btn alt" id="newgame">New game</button>
+      </div>
+    </section>
+  </aside>
+</main>
+
+<style>
+.rules{max-width:1400px;margin:0 auto;padding:0 max(4vw,14px) 40px}
+.rules details{background:var(--mat);border:4px solid var(--edge);border-radius:22px;padding:14px 18px}
+.rules summary{font:600 20px Fredoka,sans-serif;cursor:pointer}
+.rules p,.rules li{max-width:70ch}
+</style>
+<section class="rules">
+  <details>
+    <summary>How to play</summary>
+    <ol>
+      <li>Each player places 10 counters of their own colour anywhere on the board (player 1 is blue, player 2 is green).</li>
+      <li>Take turns to roll <b id="ruleDice">the die</b><span id="ruleAdd"></span>. If you have a counter in that column, take one off the board.</li>
+      <li>The first player to clear all their counters wins.</li>
+    </ol>
+    <p><b>On the whiteboard:</b> after rolling, the student works out the total and taps that column to take a counter off. If they have no counter there, they tap <i>No counter there</i>. The row under the numbers keeps a tally of every total rolled, which is a good way into talking about why some columns are better places for counters than others. On the 2-dice 1–12 board, column 1 can never be rolled, so a counter placed there can never come off. <i>Place randomly</i> skips any column that can’t be rolled.</p>
+  </details>
+</section>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const r16=[1,2,3,4,5,6],r712=[7,8,9,10,11,12],range=(a,b)=>Array.from({length:b-a+1},(_,i)=>a+i);
+const WORDS=['','one','two','three','four','five','six'];
+const GAMES=[
+ {id:'one-die',t:'1 die',s:'columns 1–6',dice:[{f:r16,dots:1,red:1}],cols:range(1,6),rows:5},
+ {id:'two-dice-dots',t:'2 dice (dots)',s:'columns 1–12',dice:[{f:r16,dots:1},{f:r16,dots:1}],cols:range(1,12),rows:5},
+ {id:'two-dice-words',t:'2 dice (words & numerals)',s:'columns 1–12',dice:[{f:r16,word:1},{f:r16}],cols:range(1,12),rows:5},
+ {id:'two-dice',t:'2 dice',s:'columns 2–12',dice:[{f:r16},{f:r16}],cols:range(2,12),rows:5},
+ {id:'three-dice',t:'3 dice',s:'columns 3–18',dice:[{f:r16},{f:r16},{f:r16}],cols:range(3,18),rows:4},
+ {id:'three-big-dice',t:'3 × 7–12 dice',s:'columns 21–36',dice:[{f:r712},{f:r712},{f:r712}],cols:range(21,36),rows:4},
+ {id:'operation-die',t:'7–12 & operation die',s:'columns 5–17',dice:[{f:r712},{f:[2,3,4,5,-1,-2],op:1}],cols:range(5,17),rows:4}
+];
+const PL=[{n:'Blue',c:'#1e5bff'},{n:'Green',c:'#14c43c'}];
+const PIPS={1:[4],2:[0,8],3:[0,4,8],4:[0,2,6,8],5:[0,2,4,6,8],6:[0,2,3,5,6,8]};
+const PER=10;
+let G,S;
+
+function fresh(){S={cells:G.cols.map(()=>Array(G.rows).fill(-1)),phase:'setup',cur:0,vals:null,state:'roll',shown:false,winner:null,tally:G.cols.map(()=>0),hist:[]}}
+const count=p=>S.cells.flat().filter(v=>v===p).length;
+const total=()=>S.vals?S.vals.reduce((a,b)=>a+b,0):null;
+const fmtOp=v=>v>0?'+'+v:'−'+Math.abs(v);
+function faceHTML(d,v){
+  if(v==null)return '?';
+  if(d.dots)return `<div class="pips">${Array.from({length:9},(_,k)=>`<i class="${PIPS[v].includes(k)?'on':''}"></i>`).join('')}</div>`;
+  if(d.word)return WORDS[v];
+  return d.op?fmtOp(v):String(v);
+}
+function snap(){S.hist.push(JSON.stringify({cells:S.cells,phase:S.phase,cur:S.cur,winner:S.winner,tally:S.tally}))}
+
+/* ---------- drawing ---------- */
+function drawGrid(){
+  const g=$('grid'),wide=G.cols.length>12;
+  g.style.setProperty('--cols',G.cols.length);g.style.setProperty('--rows',G.rows);g.style.setProperty('--ar',wide?'0.62':String(Math.max(1,12/G.cols.length)));
+  g.className='grid mode-'+S.phase+(S.state==='find'&&S.winner==null?' find':'');
+  const t=total(),max=Math.max(1,...S.tally);
+  g.innerHTML=G.cols.map((n,ci)=>{
+    const cls=['col'];
+    if(S.phase==='play'&&S.state==='find'&&S.winner==null)cls.push('target');
+    if(S.shown&&n===t)cls.push('hit');
+    const cells=S.cells[ci].map((p,ri)=>`<button class="c" data-c="${ci}" data-r="${ri}" aria-label="Column ${n}${p>=0?', '+PL[p].n+' counter':''}" ${S.phase==='setup'?'':'tabindex="-1"'}>${p>=0?`<span class="tok" style="background:${PL[p].c}"></span>`:''}</button>`).join('');
+    return `<div class="${cls.join(' ')}" data-c="${ci}">${cells}<div class="lab">${n}</div><div class="tally" title="Times rolled">${S.tally[ci]}<i style="width:${S.tally[ci]/max*90}%"></i></div></div>`;
+  }).join('');
+}
+function drawDice(){$('dice').innerHTML=G.dice.map((d,i)=>`<div class="die${d.red?' red':''}${d.op?' op':''}${d.word&&S.vals?' word':''}" id="d${i}">${faceHTML(d,S.vals?.[i])}</div>`).join('')}
+function render(){
+  document.querySelectorAll('#games button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.id===G.id));
+  $('sub').textContent=G.t;
+  $('ruleDice').textContent=G.dice.length===1?'the die':`the ${G.dice.length} dice`;
+  $('ruleAdd').textContent=G.dice.length>1?' and add them up':'';
+  const P=PL[S.cur];
+  $('dot').style.background=P.c;
+  $('who').textContent=S.winner!=null?`${PL[S.winner].n} wins!`:S.phase==='setup'?`${P.n}: place counters (${count(S.cur)}/${PER})`:`${P.n}’s turn`;
+  $('setupCard').hidden=S.phase!=='setup';$('playCard').hidden=S.phase!=='play';
+  $('done').disabled=count(S.cur)!==PER;
+  $('done').textContent=S.cur===0?'Done, Green’s turn':'Done, start playing';
+  const t=total();
+  $('total').textContent=S.shown&&t!=null?S.vals.map((v,i)=>i?(v<0?' − '+(-v):' + '+v):String(v)).join('')+(S.vals.length>1?` = ${t}`:''):'';
+  $('roll').disabled=S.state!=='roll'||S.winner!=null;
+  $('none').disabled=S.state!=='find';$('show').disabled=S.state!=='find'||S.shown;
+  $('undo').disabled=!S.hist.length||S.state==='rolling';
+  let h='';
+  if(S.phase==='setup')h='Tip: think about which totals come up most often.';
+  else if(S.winner!=null)h='Press New game to play again.';
+  else if(S.state==='roll')h='Roll the dice.';
+  else if(S.state==='rolling')h='Rolling…';
+  else h=S.shown?'Tap that column, or No counter there.':'Work out the total, then tap that column.';
+  if(!/^(Not |Look )/.test($('hint').textContent)||S.state!=='find')$('hint').textContent=h;
+  $('counts').innerHTML=PL.map((p,i)=>`<span style="color:${p.c}">●</span> ${p.n}: ${count(i)} left`).join('&nbsp;&nbsp; ');
+  $('win').hidden=S.winner==null;if(S.winner!=null)$('win').textContent=`${PL[S.winner].n} clears the board!`;
+  drawGrid();
+}
+
+/* ---------- setup ---------- */
+function placeAt(ci,ri){
+  const v=S.cells[ci][ri];
+  if(v===S.cur){snap();S.cells[ci][ri]=-1}
+  else if(v===-1&&count(S.cur)<PER){snap();S.cells[ci][ri]=S.cur}
+  render();
+}
+function randomFill(){
+  snap();
+  S.cells=S.cells.map(c=>c.map(v=>v===S.cur?-1:v));
+  const min=G.dice.reduce((a,d)=>a+Math.min(...d.f),0),max=G.dice.reduce((a,d)=>a+Math.max(...d.f),0);
+  const free=[];S.cells.forEach((c,ci)=>c.forEach((v,ri)=>{if(v===-1&&G.cols[ci]>=min&&G.cols[ci]<=max)free.push([ci,ri])}));
+  for(let k=0;k<PER&&free.length;k++){const [ci,ri]=free.splice(Math.floor(Math.random()*free.length),1)[0];S.cells[ci][ri]=S.cur}
+  render();
+}
+function doneSetup(){
+  if(count(S.cur)!==PER)return;snap();
+  if(S.cur===0)S.cur=1;else{S.cur=0;S.phase='play';S.state='roll'}
+  render();
+}
+
+/* ---------- play ---------- */
+function roll(){
+  if(S.state!=='roll'||S.winner!=null)return;
+  S.state='rolling';render();
+  const vals=G.dice.map(d=>d.f[Math.floor(Math.random()*6)]);
+  const fin=()=>{S.vals=vals;S.state='find';S.shown=false;const ci=G.cols.indexOf(total());if(ci>=0)S.tally[ci]++;drawDice();render()};
+  if(reduce){fin();return}
+  G.dice.forEach((d,i)=>{const el=$('d'+i);el.classList.add('rolling');if(d.word)el.classList.add('word');
+    const t=setInterval(()=>{el.innerHTML=faceHTML(d,d.f[Math.floor(Math.random()*6)])},80);setTimeout(()=>{clearInterval(t);el.classList.remove('rolling')},850)});
+  setTimeout(fin,900);
+}
+function endTurn(){S.vals=null;S.state='roll';S.shown=false;if(S.winner==null)S.cur=1-S.cur;drawDice();render()}
+function tapCol(ci,el){
+  if(S.state!=='find')return;
+  const t=total();
+  if(G.cols[ci]!==t){$('hint').textContent=`Not ${G.cols[ci]}. Check your adding.`;el.classList.remove('miss');void el.offsetWidth;el.classList.add('miss');return}
+  const ri=S.cells[ci].lastIndexOf(S.cur);
+  if(ri<0){$('hint').textContent=`Right total, but no ${PL[S.cur].n.toLowerCase()} counter in ${t}. Tap No counter there.`;return}
+  snap();S.cells[ci][ri]=-1;
+  if(count(S.cur)===0)S.winner=S.cur;
+  endTurn();
+}
+function noneThere(){
+  if(S.state!=='find')return;
+  const ci=G.cols.indexOf(total());
+  if(ci>=0&&S.cells[ci].includes(S.cur)){$('hint').textContent='Look again. You do have a counter in that column.';return}
+  snap();endTurn();
+}
+
+/* ---------- events ---------- */
+function load(id){G=GAMES.find(g=>g.id===id)||GAMES[0];fresh();drawDice();$('hint').textContent='';render()}
+$('games').innerHTML=GAMES.map(g=>`<button data-id="${g.id}">${g.t}<small>${g.s}</small></button>`).join('');
+$('games').addEventListener('click',e=>{const b=e.target.closest('button');if(b)location.hash=b.dataset.id});
+addEventListener('hashchange',()=>load(location.hash.slice(1)));
+$('grid').addEventListener('click',e=>{
+  if(S.phase==='setup'){const c=e.target.closest('.c');if(c)placeAt(+c.dataset.c,+c.dataset.r);return}
+  const col=e.target.closest('.col');if(col)tapCol(+col.dataset.c,col);
+});
+$('rand').addEventListener('click',randomFill);
+$('done').addEventListener('click',doneSetup);
+$('roll').addEventListener('click',roll);
+$('dice').addEventListener('click',roll);
+$('none').addEventListener('click',noneThere);
+$('show').addEventListener('click',()=>{S.shown=true;$('hint').textContent='';render()});
+$('newgame').addEventListener('click',()=>load(G.id));
+$('undo').addEventListener('click',()=>{const h=S.hist.pop();if(!h)return;Object.assign(S,JSON.parse(h));S.vals=null;S.state='roll';S.shown=false;drawDice();$('hint').textContent='';render()});
+load(location.hash.slice(1));
+}
+</script>
+</body>
+</html>

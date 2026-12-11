@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>25 Hold'em</title>
+<meta name="description" content="25 Hold'em: turn over cards and keep a running total. If a card would take you past 25 you must subtract it. First to make exactly 25 wins the round.">
+<link rel="stylesheet" href="../assets/fonts/fonts.css">
+<link rel="stylesheet" href="../assets/kit.css">
+<style>
+/* VOICE: a card table with a little casino swagger. IDEA: the green baize of the original slide with a deck and a played pile.
+   PICTURE: the deck, the card just played, big, and the running pile. */
+:root{--bg:light-dark(#d9efd9,#0c1f10);--acc:#1f7a3e;--acc2:#ffd23f}
+.table{background:radial-gradient(ellipse at 50% 40%,#2a8a4a,#16602f);border:12px solid #7a4a26;border-radius:26px;padding:clamp(14px,3vw,30px);display:grid;grid-template-columns:auto auto minmax(0,1fr);gap:clamp(14px,3vw,36px);align-items:center;color:#fff}
+@media(max-width:700px){.table{grid-template-columns:auto auto}}
+.deck{position:relative;width:clamp(110px,14vw,170px);aspect-ratio:2/3;border:0;background:none;padding:0;cursor:pointer}
+.deck svg{position:absolute;inset:0;width:100%;height:100%}
+.deck svg:nth-child(2){transform:translate(-4px,-4px)}.deck svg:nth-child(3){transform:translate(-8px,-8px)}
+.deck:disabled{cursor:default;opacity:.6}
+.played{width:clamp(120px,16vw,200px);aspect-ratio:2/3;position:relative}
+.played svg{width:100%;height:100%;filter:drop-shadow(3px 6px 6px rgba(0,0,0,.45))}
+.played .empty{width:100%;height:100%;border:3px dashed rgba(255,255,255,.6);border-radius:14px;display:grid;place-items:center;font-weight:800;text-align:center;padding:10px}
+.flip{animation:fl .35s ease-out}@keyframes fl{from{transform:rotateY(90deg)}}
+.tot{font:700 clamp(54px,9vw,110px)/1 Fredoka,sans-serif}
+.tot small{display:block;font:800 16px Nunito,sans-serif;opacity:.85}
+.op{font:600 24px Fredoka,sans-serif;min-height:1.3em}
+.pile{display:flex;flex-wrap:wrap;gap:4px;margin-top:10px}
+.pile span{background:#fff;color:#141414;border-radius:6px;padding:0 6px;font:600 16px Fredoka,sans-serif}
+.pile span.m{background:#ffd6d6}
+table.sc{width:100%;border-collapse:collapse;font-size:16px}
+.sc th,.sc td{padding:4px 6px;border-bottom:2px solid light-dark(#cfe3cf,#24402a);text-align:left}
+.sc td.w{color:#14a83c;font-weight:800}
+textarea{width:100%;min-height:96px;border:3px solid var(--edge);border-radius:12px;padding:8px;background:var(--card)}
+</style>
+</head>
+<body>
+<header class="top"><a class="home" href="../index.html">← All activities</a><h1>25 Hold’em</h1></header>
+<div class="wrap layout">
+  <main>
+    <section class="table">
+      <button class="deck" id="deck" aria-label="Turn over a card"></button>
+      <div class="played" id="played"><div class="empty">Tap the deck to turn over a card</div></div>
+      <div><div class="tot" id="tot">?<small>running total</small></div><div class="op" id="op"></div><div class="pile" id="pile"></div></div>
+    </section>
+    <div class="btns" style="margin-top:14px"><button class="btn main" id="show">Show total</button><button class="btn" id="undo">Undo</button><button class="btn" id="nextR" hidden>Next round</button></div>
+  </main>
+  <aside class="side">
+    <div class="win" id="win" hidden></div>
+    <section class="box" aria-live="polite"><div class="turn"><span class="dot" id="dot" style="background:var(--acc)"></span><span id="who"></span></div><p class="hint" id="hint"></p></section>
+    <section class="box"><h2>Rounds won</h2><table class="sc" id="sc"></table></section>
+    <section class="box"><h2>Settings</h2>
+      <span class="lab">Players (one per line)</span>
+      <textarea id="names">Player 1
+Player 2
+Player 3</textarea>
+      <span class="lab">Picture cards (J, Q, K)</span><div class="seg" id="pSeg"><button data-p="out">Leave out</button><button data-p="ten">Worth 10</button></div>
+      <span class="lab">Target</span><div class="seg" id="tSeg"><button data-t="25">25</button><button data-t="50">50</button><button data-t="100">100</button></div>
+      <button class="btn main" id="newGame" style="margin-top:12px;width:100%">New game</button>
+    </section>
+  </aside>
+</div>
+<div class="wrap rules"><details><summary>How to play</summary>
+<ul><li>The first person turns over a card and places it face up in the centre of the play area.</li>
+<li>The next person turns over a card, adds it to the card already played, says the sum out loud, and places the card on top.</li>
+<li>The next person turns over a card and adds it to the sum of the first two cards.</li>
+<li>Play continues like this until someone has a card that would give a sum greater than 25. When that happens, the player must subtract rather than add.</li>
+<li>Play continues until someone gets a sum of exactly 25. That player wins the round and goes first in the next round.</li></ul>
+<p>Aces are worth 1. The total stays hidden until you tap <i>Show total</i>, so students have to keep track themselves.</p>
+</details></div>
+<script src="../assets/kit.js"></script>
+<script>
+{
+const {$,esc}=K;
+const SUITS=[['♠','#141414'],['♥','#d4141c'],['♦','#d4141c'],['♣','#141414']];
+let pics=K.store.get('h25pics','out'),target=K.store.get('h25t',25),P=[],deck=[],pile=[],total=0,cur=0,shown=false,roundOver=false,wins=[],hist=[],starter=0;
+const cardSVG=(c)=>{const [s,col]=SUITS[c.s];const r=c.r;return `<svg viewBox="0 0 120 180" class="flip" aria-label="${r} of ${'spades hearts diamonds clubs'.split(' ')[c.s]}"><rect x="2" y="2" width="116" height="176" rx="12" fill="#fff" stroke="#bbb" stroke-width="2"/><g fill="${col}" font-family="Fredoka,sans-serif" font-weight="700"><text x="16" y="30" font-size="24" text-anchor="middle">${r}</text><text x="16" y="52" font-size="20" text-anchor="middle">${s}</text><g transform="rotate(180 60 90)"><text x="16" y="30" font-size="24" text-anchor="middle">${r}</text><text x="16" y="52" font-size="20" text-anchor="middle">${s}</text></g><text x="60" y="106" font-size="64" text-anchor="middle">${s}</text><text x="60" y="150" font-size="26" text-anchor="middle">${c.v}</text></g></svg>`};
+const back=`<svg viewBox="0 0 120 180" aria-hidden="true"><rect x="2" y="2" width="116" height="176" rx="12" fill="#fff" stroke="#999" stroke-width="2"/><rect x="10" y="10" width="100" height="160" rx="8" fill="#b3122a"/><path d="M10 10l100 160M110 10 10 170M60 10v160M10 90h100" stroke="#ff8fa0" stroke-width="2" opacity=".55"/><circle cx="60" cy="90" r="22" fill="#b3122a" stroke="#ffd23f" stroke-width="4"/><text x="60" y="98" font-family="Fredoka,sans-serif" font-weight="700" font-size="22" fill="#ffd23f" text-anchor="middle">25</text></svg>`;
+function newDeck(){const d=[];for(let s=0;s<4;s++){for(let v=1;v<=10;v++)d.push({s,r:v===1?'A':String(v),v});if(pics==='ten')for(const r of['J','Q','K'])d.push({s,r,v:10})}deck=K.shuffle(d)}
+function newGame(){const n=$('names').value.split('\n').map(s=>s.trim()).filter(Boolean).slice(0,8);P=n.length?n:['Player 1','Player 2'];wins=P.map(()=>0);starter=0;newRound()}
+function newRound(){newDeck();pile=[];total=0;cur=starter;shown=false;roundOver=false;hist=[];$('played').innerHTML='<div class="empty">Tap the deck to turn over a card</div>';$('op').textContent='';$('win').hidden=true;render()}
+function render(){
+  $('deck').innerHTML=back+back+back;$('deck').disabled=roundOver||!deck.length;
+  $('tot').firstChild.nodeValue=shown||roundOver?total:'?';
+  $('show').textContent=shown?'Hide total':'Show total';
+  $('pile').innerHTML=pile.map(p=>`<span class="${p.sub?'m':''}">${p.sub?'−':'+'}${p.c.v}</span>`).join('');
+  $('who').textContent=roundOver?`${P[pile.at(-1).p]} wins the round!`:`${P[cur]}’s turn`;
+  $('hint').textContent=roundOver?'Press Next round. The winner goes first.':!pile.length?'Turn over the first card.':`Turn over a card, then say the new total. Over ${target}? Subtract instead.`;
+  $('sc').innerHTML=P.map((n,i)=>`<tr><td>${esc(n)}</td><td class="${wins[i]?'w':''}">${'✓'.repeat(wins[i])||'–'}</td></tr>`).join('');
+  $('undo').disabled=!hist.length||roundOver;$('nextR').hidden=!roundOver;
+  document.querySelectorAll('[data-p]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.p===pics));
+  document.querySelectorAll('[data-t]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.t===target));
+  if(!deck.length&&!roundOver)$('hint').textContent='The deck has run out. Press Next round to shuffle.';
+  $('nextR').hidden=!(roundOver||!deck.length);
+}
+function draw(){
+  if(roundOver||!deck.length)return;
+  const c=deck.pop();const sub=total+c.v>target;const before=total;total=sub?total-c.v:total+c.v;
+  hist.push({c,before,cur});pile.push({c,sub,p:cur});
+  $('played').innerHTML=cardSVG(c);
+  $('op').textContent=shown?`${before} ${sub?'−':'+'} ${c.v} = ${total}`:(sub?`Too many! Subtract the ${c.v}.`:'');
+  if(total===target){roundOver=true;wins[cur]++;starter=cur;$('win').hidden=false;$('win').textContent=`${P[cur]} made exactly ${target}!`;$('op').textContent=`${before} ${sub?'−':'+'} ${c.v} = ${total}`}
+  else cur=(cur+1)%P.length;
+  render();
+}
+$('deck').addEventListener('click',draw);
+$('show').addEventListener('click',()=>{shown=!shown;const h=hist.at(-1);if(h)$('op').textContent=shown?`${h.before} ${pile.at(-1).sub?'−':'+'} ${h.c.v} = ${total}`:'';render()});
+$('undo').addEventListener('click',()=>{const h=hist.pop();if(!h)return;deck.push(h.c);pile.pop();total=h.before;cur=h.cur;$('played').innerHTML=pile.length?cardSVG(pile.at(-1).c):'<div class="empty">Tap the deck to turn over a card</div>';$('op').textContent='';render()});
+$('nextR').addEventListener('click',newRound);
+$('newGame').addEventListener('click',newGame);
+$('pSeg').addEventListener('click',e=>{const b=e.target.closest('[data-p]');if(b){pics=b.dataset.p;K.store.set('h25pics',pics);newRound()}});
+$('tSeg').addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(b){target=+b.dataset.t;K.store.set('h25t',target);newRound()}});
+newGame();
+}
+</script>
+</body>
+</html>

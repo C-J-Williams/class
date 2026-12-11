@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Beat the Teacher</title>
+<meta name="description" content="Beat the Teacher: a whole-class place value game. Roll a 0–9 die and place each digit in a box. Can the class make a bigger number than the teacher? Whole number and decimal versions.">
+<link rel="stylesheet" href="../assets/fonts/fonts.css">
+<link rel="stylesheet" href="../assets/kit.css">
+<style>
+/* VOICE: classroom showdown on the chalkboard. IDEA: the teacher's place value boxes chalked up on a blackboard.
+   PICTURE: the big row of place value boxes, column labels above, the rolled digit ready to place. */
+:root{--bg:light-dark(#e8efe8,#0e1410);--acc:#2e7d32;--acc2:#ffd23f}
+.board{background:#1f2a24;border:12px solid #7a5230;border-radius:20px;padding:clamp(14px,3vw,30px);color:#f4f1e8;box-shadow:inset 0 0 50px rgba(0,0,0,.5)}
+.row{display:flex;justify-content:center;align-items:flex-end;gap:clamp(6px,1.4vw,16px);flex-wrap:nowrap}
+.col{display:grid;gap:8px;justify-items:center;flex:1 1 0;max-width:150px}
+.col span{font:600 clamp(12px,1.4vw,17px)/1.1 Fredoka,sans-serif;text-align:center;color:#d8e8d0;min-height:2.3em;display:flex;align-items:flex-end}
+.bx{width:100%;aspect-ratio:1;border:4px solid #f4f1e8;border-radius:14px;background:rgba(255,255,255,.05);color:#fff;font:700 clamp(36px,6vw,80px)/1 Fredoka,sans-serif;display:grid;place-items:center;padding:0}
+.go .bx:empty{border-color:var(--acc2);background:rgba(255,210,63,.15);cursor:pointer;animation:pulse 1.2s ease-in-out infinite}
+@keyframes pulse{50%{box-shadow:0 0 0 5px rgba(255,210,63,.45)}}
+.pt{font:700 clamp(40px,6vw,80px)/1 Fredoka,sans-serif;align-self:flex-end;padding-bottom:4px}
+.rej{max-width:110px;margin-left:clamp(10px,3vw,40px)}
+.rej .bx{border-style:dashed;border-color:#ff8a80}
+.rej span{color:#ff8a80}
+.mid{display:flex;align-items:center;justify-content:center;gap:18px;margin:20px 0 6px;flex-wrap:wrap}
+.mid .die{width:104px;height:104px;font-size:52px;cursor:pointer}
+.read{text-align:center;font:600 clamp(20px,2.4vw,30px)/1.3 Fredoka,sans-serif;min-height:1.4em}
+.read small{display:block;font:700 16px Nunito,sans-serif;color:#cfe0c6}
+.score{display:grid;grid-template-columns:1fr 1fr;gap:10px;text-align:center}
+.score div{border:3px solid var(--edge);border-radius:14px;padding:6px;background:var(--card)}
+.score b{display:block;font:700 40px/1 Fredoka,sans-serif}
+.sign{display:inline-block;transform:rotate(-4deg);background:#fff;border:4px solid #141414;border-radius:10px;padding:6px 10px;text-align:center;font:800 14px/1.1 Nunito,sans-serif;color:#141414}
+.sign b{display:block;background:#e3121b;color:#fff;border-radius:30px;padding:2px 10px;font:700 18px Fredoka,sans-serif;margin-bottom:4px}
+</style>
+</head>
+<body>
+<header class="top"><a class="home" href="../index.html">← All activities</a><h1>Beat the Teacher!</h1><div class="sp"></div><span class="sign" aria-hidden="true"><b>DANGER</b>Teacher in a<br>competitive mood</span></header>
+<div class="wrap layout">
+  <main>
+    <section class="board">
+      <div class="row" id="row"></div>
+      <div class="mid"><button class="die white" id="die" aria-label="Roll the die">?</button><div><div class="read" id="msg"></div></div></div>
+      <div class="read" id="read"></div>
+    </section>
+    <div class="btns" style="margin-top:14px"><button class="btn main" id="roll">Roll</button><button class="btn" id="undo">Undo</button><button class="btn" id="again">New round</button></div>
+  </main>
+  <aside class="side">
+    <section class="box" aria-live="polite"><h2>Who won?</h2>
+      <div class="score"><div>Class<b id="sClass">0</b></div><div>Teacher<b id="sTeach">0</b></div></div>
+      <div class="btns" style="margin-top:10px"><button class="btn" id="cWin" disabled>The class won</button><button class="btn" id="tWin" disabled>The teacher won</button></div>
+      <p class="hint">Students compare their own numbers with the teacher’s.</p>
+    </section>
+    <section class="box"><h2>Settings</h2>
+      <span class="lab">Place values</span>
+      <div class="seg" id="mSeg"><button data-m="whole">Tens of thousands to ones</button><button data-m="dec">Tens to hundredths</button></div>
+      <span class="lab">Winning number</span><div class="seg" id="gSeg"><button data-g="big">Biggest</button><button data-g="small">Smallest</button></div>
+      <span class="lab">Extras</span>
+      <div class="seg" id="xSeg"><button data-x="rej">Reject box</button><button data-x="auto">Computer plays the teacher</button></div>
+    </section>
+  </aside>
+</div>
+<div class="wrap rules"><details><summary>How to play</summary>
+<ol><li>Everyone draws the place value boxes in their book, just like the ones on the board. The whole class plays against the teacher.</li>
+<li>Roll the 0–9 die. Everyone (including the teacher, on the board) writes the digit in one of their boxes. Once a digit is written it can’t be moved.</li>
+<li>Keep rolling until every box is filled.</li>
+<li>Read the teacher’s number aloud. Anyone with a bigger number beats the teacher! Record who won.</li></ol>
+<p><b>Variations:</b> play for the smallest number; turn on the <i>Reject box</i> so everyone gets to throw away one digit; or let the computer place the teacher’s digits so the teacher can walk around the room.</p>
+</details></div>
+<script src="../assets/kit.js"></script>
+<script>
+{
+const {$}=K;
+const SETUPS={whole:{labels:['Tens of thousands','Thousands','Hundreds','Tens','Ones'],point:-1},dec:{labels:['Tens','Ones','Tenths','Hundredths'],point:2}};
+let mode=K.store.get('bttMode','whole'),goal=K.store.get('bttGoal','big'),rej=K.store.get('bttRej',false),auto=K.store.get('bttAuto',false),score=K.store.get('bttScore',{c:0,t:0});
+let slots,reject,v=null,state='roll',hist=[],scored=false;
+function fresh(){const n=SETUPS[mode].labels.length;slots=Array(n).fill(null);reject=null;v=null;state='roll';hist=[];scored=false;$('die').innerHTML='?';$('msg').textContent='';render()}
+const done=()=>slots.every(x=>x!=null)&&(!rej||reject!=null);
+function numStr(){const s=SETUPS[mode];let t='';slots.forEach((d,i)=>{if(i===s.point)t+='.';t+=d});return t}
+function value(){return parseFloat(numStr())}
+function wordsOf(){const s=SETUPS[mode];if(s.point<0)return K.words(value());const w=parseInt(slots.slice(0,2).join(''),10),d=slots[2]*10+slots[3];if(!d)return K.words(w);return slots[3]?`${K.words(w)} and ${K.words(d)} hundredth${d===1?'':'s'}`:`${K.words(w)} and ${K.words(slots[2])} tenth${slots[2]===1?'':'s'}`}
+function render(){
+  const s=SETUPS[mode],go=state==='place'&&!auto;
+  let h='';s.labels.forEach((l,i)=>{if(i===s.point)h+='<div class="pt">.</div>';h+=`<div class="col"><span>${l}</span><button class="bx" data-i="${i}" aria-label="${l}">${slots[i]??''}</button></div>`});
+  if(rej)h+=`<div class="col rej"><span>Reject</span><button class="bx" data-i="r" aria-label="Reject box">${reject??''}</button></div>`;
+  $('row').innerHTML=h;$('row').className='row'+(go?' go':'');
+  if(go&&rej&&reject!=null)$('row').querySelector('[data-i="r"]').disabled=true;
+  $('roll').disabled=state!=='roll'||done();$('die').disabled=$('roll').disabled;$('undo').disabled=!hist.length||done();
+  $('read').innerHTML=done()?`${Number(value()).toLocaleString('en-AU',{minimumFractionDigits:s.point<0?0:2})}<small>${wordsOf()}</small>`:'';
+  if(!done()&&state==='roll')$('msg').textContent=hist.length?'Roll again.':'Roll the die to start.';
+  if(state==='place')$('msg').textContent=auto?'The computer is choosing…':`Place the ${v}${rej&&reject==null?', or put it in the reject box':''}.`;
+  if(done())$('msg').textContent=`Did anyone make a ${goal==='big'?'bigger':'smaller'} number?`;
+  $('cWin').disabled=$('tWin').disabled=!done()||scored;
+  $('sClass').textContent=score.c;$('sTeach').textContent=score.t;
+  document.querySelectorAll('[data-m]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===mode));
+  document.querySelectorAll('[data-g]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.g===goal));
+  $('xSeg').querySelector('[data-x="rej"]').setAttribute('aria-pressed',rej);$('xSeg').querySelector('[data-x="auto"]').setAttribute('aria-pressed',auto);
+}
+function place(i){hist.push(JSON.stringify({slots,reject}));if(i==='r')reject=v;else slots[i]=v;v=null;state='roll';render()}
+function autoPick(){
+  const empty=slots.map((x,i)=>x==null?i:-1).filter(i=>i>=0);const big=goal==='big';
+  const good=big?v>=7:v<=2,bad=big?v<=2:v>=7;
+  if(rej&&reject==null&&bad&&empty.length>1)return 'r';
+  if(good)return empty[0];
+  if(bad)return empty.at(-1);
+  return empty[Math.floor(empty.length/2)];
+}
+function roll(){if($('roll').disabled)return;state='rolling';render();K.roll([$('die')],[K.range(0,9)],['num'],([x])=>{v=x;state='place';render();if(auto)setTimeout(()=>place(autoPick()),K.reduce?50:700)})}
+$('row').addEventListener('click',e=>{const b=e.target.closest('.bx');if(!b||state!=='place'||auto)return;const i=b.dataset.i==='r'?'r':+b.dataset.i;if(i==='r'?reject!=null:slots[i]!=null)return;place(i)});
+$('undo').addEventListener('click',()=>{const h=hist.pop();if(!h)return;const o=JSON.parse(h);slots=o.slots;reject=o.reject;v=null;state='roll';render()});
+$('roll').addEventListener('click',roll);$('die').addEventListener('click',roll);$('again').addEventListener('click',fresh);
+$('cWin').addEventListener('click',()=>{score.c++;scored=true;K.store.set('bttScore',score);render()});
+$('tWin').addEventListener('click',()=>{score.t++;scored=true;K.store.set('bttScore',score);render()});
+$('sClass').parentElement.addEventListener('dblclick',()=>{score={c:0,t:0};K.store.set('bttScore',score);render()});
+$('mSeg').addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(b){mode=b.dataset.m;K.store.set('bttMode',mode);location.hash=mode==='dec'?'decimals':'whole';fresh()}});
+$('gSeg').addEventListener('click',e=>{const b=e.target.closest('[data-g]');if(b){goal=b.dataset.g;K.store.set('bttGoal',goal);render()}});
+$('xSeg').addEventListener('click',e=>{const b=e.target.closest('[data-x]');if(!b)return;if(b.dataset.x==='rej'){rej=!rej;K.store.set('bttRej',rej);fresh()}else{auto=!auto;K.store.set('bttAuto',auto);render()}});
+if(location.hash==='#decimals')mode='dec';else if(location.hash==='#whole')mode='whole';
+fresh();
+}
+</script>
+</body>
+</html>

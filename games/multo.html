@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Multo</title>
+<meta name="description" content="Multo: a times-tables bingo game. Fill a game card with answers, roll two dice, multiply, and cover the answer. Four in a row wins.">
+<link rel="stylesheet" href="../assets/fonts/fonts.css">
+<link rel="stylesheet" href="../assets/kit.css">
+<style>
+/* VOICE: bright times-tables bingo. IDEA: a laminated bingo card under the blue hills of the original slide.
+   PICTURE: the 5 × 5 card, big, with blue and yellow counters. */
+:root{--bg:light-dark(#dcefff,#0b1a2c);--acc:#1e5bff;--acc2:#ffd23f}
+.card5{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;background:var(--edge);border:4px solid var(--edge);border-radius:14px;overflow:hidden;max-width:min(640px,calc(100vh - 170px));margin:0 auto}
+.cell{position:relative;aspect-ratio:1;background:#fff;color:#141414;border:0;padding:0;font:700 clamp(22px,4vw,46px)/1 Fredoka,sans-serif;display:grid;place-items:center}
+.cell input{width:80%;text-align:center;font:inherit;border:2px dashed #8aa;border-radius:8px;background:#f4faff;padding:2px}
+.find .cell:not(.cov){cursor:pointer}
+.find .cell:not(.cov):hover{background:#fff6b0}
+.cell .tok{position:absolute;inset:12%;border-radius:50%;border:3px solid #000;opacity:.62}
+.cell.win{background:var(--acc2)}
+.cell.match{background:#fff6b0}
+.sum{font:600 26px Fredoka,sans-serif;text-align:center;min-height:1.3em;margin:6px 0}
+</style>
+</head>
+<body>
+<header class="top"><a class="home" href="../index.html">← All activities</a><h1>Multo</h1></header>
+<div class="wrap layout">
+  <main class="box"><div class="card5" id="card"></div>
+    <div class="btns" style="justify-content:center;margin-top:12px"><button class="btn" id="edit">Edit card</button><button class="btn" id="fill">Fill with random answers</button><button class="btn" id="clear">Clear counters</button></div>
+  </main>
+  <aside class="side">
+    <div class="win" id="win" hidden></div>
+    <section class="box" aria-live="polite"><div class="turn"><span class="dot" id="dot"></span><span id="who"></span></div><p class="hint" id="hint"></p></section>
+    <section class="box">
+      <div class="dice"><button class="die red" id="d0" aria-label="Roll">?</button><span class="f" style="font-size:40px">×</span><button class="die red" id="d1" aria-label="Roll">?</button></div>
+      <div class="sum" id="sum"></div>
+      <button class="btn big main" id="roll">Roll</button>
+      <div class="btns" style="margin-top:10px"><button class="btn" id="show" disabled>Show answer</button><button class="btn" id="none" disabled>Not on the card</button></div>
+    </section>
+    <section class="box"><h2>Settings</h2>
+      <span class="lab">Players</span><div class="seg" id="npSeg"></div>
+      <span class="lab">Dice</span><div class="seg" id="dSeg"><button data-d="6">1–6</button><button data-d="10">1–10</button><button data-d="12">1–12</button></div>
+      <div class="btns" style="margin-top:12px"><button class="btn" id="undo">Undo</button><button class="btn main" id="newGame">New game</button></div>
+    </section>
+  </aside>
+</div>
+<div class="wrap rules"><details><summary>How to play</summary>
+<p>Each player fills in a game card with answers from their times tables. The teacher or a student fills in the game card on the board (tap <i>Edit card</i>, or <i>Fill with random answers</i>).</p>
+<p>The dice are rolled and the two numbers multiplied. Students with the answer mark it off on their card. The counters on the board are used on the board’s card. The first to get 4 in a row wins.</p>
+</details></div>
+<script src="../assets/kit.js"></script>
+<script>
+{
+const {$,esc}=K;
+const PL=[{n:'Blue',c:'#1e5bff'},{n:'Yellow',c:'#ffcc00'},{n:'Red',c:'#ff2a2a'},{n:'Green',c:'#14a83c'}];
+let dmax=K.store.get('multoD',6),np=2,nums=K.store.get('multoCard',null),cov,cur=0,vals=null,state='roll',shown=false,winner=null,line=[],hist=[],editing=false;
+const products=()=>{const s=new Set();for(let a=1;a<=dmax;a++)for(let b=1;b<=dmax;b++)s.add(a*b);return [...s]};
+function fill(){const ps=products();const w=[];for(let a=1;a<=dmax;a++)for(let b=1;b<=dmax;b++)w.push(a*b);nums=Array.from({length:25},()=>K.pick(w));K.store.set('multoCard',nums)}
+function reset(){cov=Array(25).fill(-1);cur=0;vals=null;state='roll';shown=false;winner=null;line=[];hist=[];['d0','d1'].forEach(i=>$(i).innerHTML='?');render()}
+const prod=()=>vals?vals[0]*vals[1]:null;
+function lineOf(p){const at=(r,c)=>r>=0&&r<5&&c>=0&&c<5&&cov[r*5+c]===p;for(let r=0;r<5;r++)for(let c=0;c<5;c++)for(const[dr,dc]of[[0,1],[1,0],[1,1],[1,-1]]){let ok=true;for(let k=0;k<4;k++)if(!at(r+k*dr,c+k*dc)){ok=false;break}if(ok)return[0,1,2,3].map(k=>(r+k*dr)*5+c+k*dc)}return null}
+function render(){
+  const P=PL[cur],t=prod();
+  $('dot').style.background=P.c;$('who').textContent=winner!=null?`${PL[winner].n} wins!`:`${P.n}’s turn`;
+  $('hint').textContent=editing?'Type a number in each square, then tap Done.':winner!=null?'Four in a row! Press New game to play again.':state==='roll'?'Roll the dice.':'Multiply, then tap the answer on the card.';
+  const c=$('card');c.className='card5'+(state==='find'&&!editing&&winner==null?' find':'');
+  c.innerHTML=nums.map((v,i)=>editing?`<div class="cell"><input inputmode="numeric" data-i="${i}" value="${v??''}" aria-label="Square ${i+1}"></div>`:`<button class="cell${shown&&cov[i]<0&&v===t?' match':''}${line.includes(i)?' win':''}" data-i="${i}">${v??''}${cov[i]>=0?`<span class="tok" style="background:${PL[cov[i]].c}"></span>`:''}</button>`).join('');
+  $('sum').textContent=shown&&t!=null?`${vals[0]} × ${vals[1]} = ${t}`:'';
+  $('roll').disabled=state!=='roll'||winner!=null||editing;$('show').disabled=state!=='find'||shown;$('none').disabled=state!=='find';
+  $('edit').textContent=editing?'Done':'Edit card';$('undo').disabled=!hist.length;
+  $('npSeg').innerHTML=[1,2,3,4].map(n=>`<button data-n="${n}" aria-pressed="${n===np}">${n}</button>`).join('');
+  document.querySelectorAll('[data-d]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.d===dmax));
+  $('win').hidden=winner==null;if(winner!=null)$('win').textContent=`${PL[winner].n} gets 4 in a row!`;
+}
+function next(){vals=null;state='roll';shown=false;if(winner==null)cur=(cur+1)%np;render()}
+function roll(){if($('roll').disabled)return;state='rolling';render();K.roll([$('d0'),$('d1')],[K.range(1,dmax),K.range(1,dmax)],['num','num'],v=>{vals=v;state='find';render()})}
+$('card').addEventListener('click',e=>{const b=e.target.closest('button.cell');if(!b||state!=='find'||winner!=null)return;const i=+b.dataset.i;if(cov[i]>=0)return;
+  if(nums[i]!==prod()){b.classList.remove('shake');void b.offsetWidth;b.classList.add('shake');$('hint').textContent=`Not ${nums[i]}. Check the multiplication.`;return}
+  hist.push(JSON.stringify({cov,cur,winner,line}));cov[i]=cur;const l=lineOf(cur);if(l){winner=cur;line=l}next()});
+$('card').addEventListener('input',e=>{const i=+e.target.dataset.i;const v=parseInt(e.target.value,10);nums[i]=isNaN(v)?null:v;K.store.set('multoCard',nums)});
+$('edit').addEventListener('click',()=>{editing=!editing;render()});
+$('fill').addEventListener('click',()=>{fill();reset()});
+$('clear').addEventListener('click',reset);
+$('roll').addEventListener('click',roll);$('d0').addEventListener('click',roll);$('d1').addEventListener('click',roll);
+$('show').addEventListener('click',()=>{shown=true;render()});
+$('none').addEventListener('click',()=>{if(nums.some((v,i)=>v===prod()&&cov[i]<0)){$('hint').textContent='Look again. That answer is on the card.';return}next()});
+$('undo').addEventListener('click',()=>{const h=hist.pop();if(!h)return;Object.assign({},null);const o=JSON.parse(h);cov=o.cov;cur=o.cur;winner=o.winner;line=o.line;vals=null;state='roll';shown=false;render()});
+$('npSeg').addEventListener('click',e=>{const b=e.target.closest('[data-n]');if(b){np=+b.dataset.n;reset()}});
+$('dSeg').addEventListener('click',e=>{const b=e.target.closest('[data-d]');if(b){dmax=+b.dataset.d;K.store.set('multoD',dmax);fill();reset()}});
+$('newGame').addEventListener('click',reset);
+if(!nums||nums.length!==25)fill();reset();
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Place Value Blocks</title>
+<meta name="description" content="Place value blocks (MAB) for the whiteboard: add hundreds, tens and ones, trade ten ones for a ten, show any number, or build a target number.">
+<link rel="stylesheet" href="../assets/fonts/fonts.css">
+<link rel="stylesheet" href="../assets/kit.css">
+<style>
+/* VOICE: hands-on maths manipulatives. IDEA: a place value mat with yellow base-ten blocks.
+   PICTURE: the mat's columns filled with flats, rods and cubes; the number above. */
+:root{--bg:light-dark(#eef3ff,#0e1424);--acc:#1e5bff;--acc2:#ffd23f;--blk:#ffd84d;--line:#b8860b}
+.num{font:700 clamp(40px,7vw,86px)/1 Fredoka,sans-serif;text-align:center;letter-spacing:.04em}
+.num small{display:block;font:700 18px Nunito,sans-serif;color:var(--muted);letter-spacing:0;margin-top:6px}
+.mat{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:10px;margin-top:14px}
+.colm{border:3px solid var(--edge);border-radius:18px;background:var(--card);display:flex;flex-direction:column;min-height:min(56vh,520px);overflow:hidden}
+.colm h2{margin:0;padding:8px;text-align:center;font-size:clamp(16px,1.8vw,22px);color:#fff}
+.colm .area{flex:1;display:flex;flex-wrap:wrap;align-content:flex-start;justify-content:center;gap:6px;padding:10px;cursor:pointer}
+.colm .area:hover{background:light-dark(#f6f8ff,#151c30)}
+.ctl{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:8px;border-top:3px solid var(--edge)}
+.ctl b{font:700 30px Fredoka,sans-serif;min-width:1.6em;text-align:center}
+.ctl button{width:48px;height:48px;border-radius:12px;border:3px solid var(--edge);background:var(--soft);font:700 28px Fredoka,sans-serif;line-height:1}
+.trade{margin:0 8px 8px;font-size:14px;min-height:40px}
+.trade[hidden]{display:none}
+.u{width:22px;height:22px;background:var(--blk);border:2px solid var(--line);border-radius:3px;box-shadow:inset -3px -3px 0 rgba(0,0,0,.12)}
+.t{width:22px;height:200px;background:repeating-linear-gradient(180deg,var(--blk) 0 18px,var(--line) 18px 20px);border:2px solid var(--line);border-radius:3px;box-shadow:inset -3px 0 0 rgba(0,0,0,.12)}
+.h{width:110px;height:110px;background:repeating-linear-gradient(180deg,transparent 0 9px,var(--line) 9px 11px),repeating-linear-gradient(90deg,var(--blk) 0 9px,var(--line) 9px 11px);border:2px solid var(--line);border-radius:3px}
+.th{width:120px;height:120px}
+.add{animation:pop .25s}@keyframes pop{from{transform:scale(.4);opacity:0}}
+.over{color:#e3121b}
+@media(max-width:700px){.t{height:120px;background:repeating-linear-gradient(180deg,var(--blk) 0 10px,var(--line) 10px 12px)}.h{width:70px;height:70px}.th{width:80px;height:80px}}
+</style>
+</head>
+<body>
+<header class="top"><a class="home" href="../index.html">← All activities</a><h1>Place Value Blocks</h1></header>
+<div class="wrap layout">
+  <main class="box">
+    <div class="num" id="num" aria-live="polite"></div>
+    <div class="mat" id="mat"></div>
+  </main>
+  <aside class="side">
+    <section class="box"><h2>Mode</h2>
+      <div class="seg" id="modeSeg"><button data-m="free">Build</button><button data-m="show">Show a number</button><button data-m="make">Make this number</button></div>
+      <div id="showBox" hidden><span class="lab">Number to show</span><div class="btns"><input class="num" id="showIn" inputmode="numeric" style="width:130px" aria-label="Number to show"><button class="btn main" id="showGo">Show</button></div></div>
+      <div id="makeBox" hidden><span class="lab">Build this number</span><div class="num" id="target" style="font-size:48px;text-align:left"></div><div class="btns"><button class="btn main" id="check">Check</button><button class="btn" id="newT">New number</button></div><p class="hint" id="res"></p></div>
+    </section>
+    <section class="box"><h2>Options</h2>
+      <span class="lab">Columns</span><div class="seg" id="colSeg"><button data-c="3">Hundreds, tens, ones</button><button data-c="4">Add thousands</button></div>
+      <span class="lab">Number</span><div class="seg" id="hideSeg"><button data-h="0">Show it</button><button data-h="1">Hide it</button></div>
+      <button class="btn" id="clear" style="margin-top:12px;width:100%">Clear the mat</button>
+    </section>
+  </aside>
+</div>
+<div class="wrap rules"><details><summary>How to use</summary>
+<p>Tap a column (or its + button) to add a block, and − to take one away. When a column has 10 or more blocks, <i>Trade</i> swaps ten of them for one block in the next column. <i>Break one</i> swaps a block for ten of the next smaller kind.</p>
+<p><b>Show a number</b> builds any number for you. <b>Make this number</b> gives the class a number to build, then checks it. Hide the number to ask “What number is this?”</p>
+</details></div>
+<script src="../assets/kit.js"></script>
+<script>
+{
+const {$}=K;
+const ALL=[{k:'th',n:'Thousands',v:1000,c:'#8a1fa8'},{k:'h',n:'Hundreds',v:100,c:'#1e5bff'},{k:'t',n:'Tens',v:10,c:'#14a83c'},{k:'u',n:'Ones',v:1,c:'#e3121b'}];
+let cols=K.store.get('pvCols',3),hide=false,mode='free',cnt={th:0,h:0,t:0,u:0},target=null,lastAdd=null;
+const C=()=>ALL.slice(4-cols);
+const total=()=>C().reduce((a,c)=>a+cnt[c.k]*c.v,0);
+const cube=`<svg class="th" viewBox="0 0 120 120" aria-hidden="true"><path d="M10 34 40 10h70L80 34Z" fill="#ffe680" stroke="#b8860b" stroke-width="2"/><path d="M80 34l30-24v76l-30 24Z" fill="#e6b800" stroke="#b8860b" stroke-width="2"/><rect x="10" y="34" width="70" height="76" fill="#ffd84d" stroke="#b8860b" stroke-width="2"/><path d="M17 34v76M24 34v76M31 34v76M38 34v76M45 34v76M52 34v76M59 34v76M66 34v76M73 34v76M10 41.6h70M10 49.2h70M10 56.8h70M10 64.4h70M10 72h70M10 79.6h70M10 87.2h70M10 94.8h70M10 102.4h70" stroke="#b8860b" stroke-width="1"/></svg>`;
+function render(){
+  const cs=C(),T=total();
+  $('num').innerHTML=hide?'?<small>What number is shown?</small>':`<span class="${cols===3&&T>999?'over':''}">${T.toLocaleString('en-AU')}</span><small>${T<=999999?K.words(T):''}</small>`;
+  $('mat').style.setProperty('--n',cs.length);
+  $('mat').innerHTML=cs.map((c,ci)=>{const n=cnt[c.k];const blocks=Array.from({length:Math.min(n,30)},(_,i)=>c.k==='th'?cube.replace('class="th"',`class="th${lastAdd===c.k&&i===n-1?' add':''}"`):`<i class="${c.k}${lastAdd===c.k&&i===n-1?' add':''}"></i>`).join('')+(n>30?`<b style="align-self:center">+${n-30}</b>`:'');
+    const next=cs[ci-1],prev=cs[ci+1];
+    return `<section class="colm"><h2 style="background:${c.c}">${c.n}</h2><div class="area" data-k="${c.k}" role="button" aria-label="Add one ${c.n.toLowerCase().replace(/s$/,'')}">${blocks}</div>
+    <button class="btn trade" data-tr="${c.k}" ${n>=10&&next?'':'hidden'}>Trade 10 for 1 ${next?next.n.toLowerCase().replace(/s$/,''):''}</button>
+    <button class="btn trade" data-br="${c.k}" ${n>=1&&prev?'':'hidden'}>Break one into 10 ${prev?prev.n.toLowerCase():''}</button>
+    <div class="ctl"><button data-dn="${c.k}" aria-label="Take away one">−</button><b>${n}</b><button data-up="${c.k}" aria-label="Add one">+</button></div></section>`}).join('');
+  document.querySelectorAll('[data-m]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===mode));
+  document.querySelectorAll('[data-c]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.c===cols));
+  document.querySelectorAll('[data-h]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.h===+hide));
+  $('showBox').hidden=mode!=='show';$('makeBox').hidden=mode!=='make';
+  $('target').textContent=target!=null?target.toLocaleString('en-AU'):'';
+  lastAdd=null;
+}
+function show(n){n=Math.max(0,Math.min(cols===3?999:9999,Math.floor(n)||0));C().forEach(c=>{cnt[c.k]=Math.floor(n/c.v)%10;});if(cols===3)cnt.th=0;render()}
+function newTarget(){target=K.ri(cols===3?11:1001,cols===3?999:9999);$('res').textContent='';Object.keys(cnt).forEach(k=>cnt[k]=0);render()}
+$('mat').addEventListener('click',e=>{
+  const a=e.target.closest('.area'),up=e.target.closest('[data-up]'),dn=e.target.closest('[data-dn]'),tr=e.target.closest('[data-tr]'),br=e.target.closest('[data-br]');
+  const cs=C(),idx=k=>cs.findIndex(c=>c.k===k);
+  if(a||up){const k=(a||up).dataset.k||up.dataset.up;cnt[k]++;lastAdd=k}
+  else if(dn){const k=dn.dataset.dn;if(cnt[k])cnt[k]--}
+  else if(tr){const k=tr.dataset.tr,n=cs[idx(k)-1];if(cnt[k]>=10&&n){cnt[k]-=10;cnt[n.k]++;lastAdd=n.k}}
+  else if(br){const k=br.dataset.br,p=cs[idx(k)+1];if(cnt[k]&&p){cnt[k]--;cnt[p.k]+=10;lastAdd=p.k}}
+  else return;
+  render();
+});
+$('modeSeg').addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(!b)return;mode=b.dataset.m;if(mode==='make')newTarget();else render()});
+$('colSeg').addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(!b)return;cols=+b.dataset.c;K.store.set('pvCols',cols);if(cols===3)cnt.th=0;if(mode==='make')newTarget();else render()});
+$('hideSeg').addEventListener('click',e=>{const b=e.target.closest('[data-h]');if(b){hide=b.dataset.h==='1';render()}});
+$('showGo').addEventListener('click',()=>show(+$('showIn').value));
+$('showIn').addEventListener('keydown',e=>{if(e.key==='Enter')show(+$('showIn').value)});
+$('check').addEventListener('click',()=>{const T=total();const tidy=C().every(c=>cnt[c.k]<10);$('res').textContent=T===target?(tidy?'Yes! That’s exactly right.':`That makes ${target}, but some columns have 10 or more. Can you trade?`):`Not yet. Your blocks make ${T.toLocaleString('en-AU')}.`});
+$('newT').addEventListener('click',newTarget);
+$('clear').addEventListener('click',()=>{Object.keys(cnt).forEach(k=>cnt[k]=0);render()});
+render();
+}
+</script>
+</body>
+</html>

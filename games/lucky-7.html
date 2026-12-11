@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lucky 7 and Lucky 70</title>
+<meta name="claude:search" content="Interactive Lucky 7 and Lucky 70 maths dice games for the classroom whiteboard, with seven levels from one dot die up to adding tens. Players take turns rolling dice, work out the total and cover a matching square on a 6 by 6 number grid; the first to cover three squares in a line wins. Like noughts and crosses or bingo with dice.">
+<link rel="stylesheet" href="../assets/fonts/fonts.css">
+<style>
+/* VOICE: bright, lucky, readable from the back of a classroom.
+   IDEA: the photocopied 6×6 number grid on a felt games table, with dice and coloured counters.
+   PICTURE: the grid itself, big, with the dice tray beside it.
+   COLOUR and TYPE: games-table green ground, white grid with black rules, lucky red 7s; Fredoka titles, Andika school-style numbers.
+   LAYOUT: title and level picker, then grid + tray; tray drops under the grid on phones. */
+:root{color-scheme:light dark;--bg:light-dark(#0f7a4a,#08301e);--bg2:light-dark(#11864f,#0a3a24);--ink:light-dark(#1c1a17,#f3efe6);--card:light-dark(#fffdf7,#1d2a22);--muted:light-dark(#5d5a4f,#b5c4b8);--edge:#141414;--red:#e3121b}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;color:var(--ink);font:17px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip;min-height:100vh;background:radial-gradient(circle at 50% 0,var(--bg2),var(--bg) 70%)}
+button{font:inherit;cursor:pointer;color:inherit}
+button:focus-visible{outline:3px solid #ffd23f;outline-offset:3px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<a href="../index.html" style="display:inline-flex;align-items:center;gap:6px;margin:10px max(4vw,14px) 0;padding:6px 14px;min-height:40px;border-radius:999px;background:#fff;color:#141414;border:2px solid #141414;font:800 15px/1.6 Nunito,system-ui,sans-serif;text-decoration:none;position:relative;z-index:5">← All activities</a>
+
+
+<style>
+header{padding:16px max(4vw,14px) 8px;max-width:1400px;margin:0 auto}
+.top{display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;margin-bottom:10px}
+header h1{margin:0;font:700 clamp(32px,5vw,48px)/1.05 Fredoka,sans-serif;color:#fff;text-shadow:0 3px 0 rgba(0,0,0,.3)}
+header h1 b{color:#ffd23f}
+.seg{display:flex;gap:4px;background:rgba(0,0,0,.25);border-radius:999px;padding:4px;flex-wrap:wrap}
+.seg button{border:0;border-radius:999px;padding:8px 14px;min-height:44px;background:transparent;color:#fff;font-weight:800}
+.seg button[aria-pressed=true]{background:#fff;color:#0b4d2e}
+.sp{flex:1}
+.levels{display:flex;flex-wrap:wrap;gap:8px}
+.levels button{border:3px solid var(--edge);border-radius:14px;padding:6px 12px;min-height:44px;background:var(--card);font-weight:800;font-size:15px;text-align:left;line-height:1.2}
+.levels button small{display:block;font-weight:600;color:var(--muted);font-size:13px}
+.levels button[aria-pressed=true]{background:#ffd23f;color:#1c1a17}
+.levels button[aria-pressed=true] small{color:#4a3f00}
+@media(max-width:860px){.levels{flex-wrap:nowrap;overflow-x:auto;padding-bottom:6px}.levels button{flex:none}}
+</style>
+<header>
+  <div class="top">
+    <h1 id="title">Lucky <b>7</b></h1>
+    <div class="sp"></div>
+    <div class="seg" role="group" aria-label="Players" id="np"></div>
+  </div>
+  <nav class="levels" id="levels" aria-label="Choose a level"></nav>
+</header>
+
+<style>
+main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,320px);gap:18px;padding:8px max(4vw,14px) 28px;max-width:1400px;margin:0 auto;align-items:start}
+.card{background:var(--card);border:4px solid var(--edge);border-radius:22px;padding:14px;box-shadow:0 6px 0 rgba(0,0,0,.25)}
+.boardcard{padding:clamp(10px,2vw,20px)}
+.grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));border:4px double #141414;background:#141414;gap:3px;max-width:min(640px,72vh);margin:0 auto}
+.sq{position:relative;aspect-ratio:1;background:#fff;border:0;padding:0;color:#141414;font:700 clamp(20px,5vw,50px)/1 Andika,Fredoka,sans-serif;display:grid;place-items:center}
+.find .sq:not(.cov){cursor:pointer}
+.find .sq:not(.cov):hover{background:#fff6b0}
+.sq .tok{position:absolute;inset:12%;border-radius:50%;border:3px solid #000;opacity:.62;box-shadow:0 3px 0 rgba(0,0,0,.3)}
+.sq.match{background:#fff6b0}
+.sq.win{background:#ffd23f}
+.sq.win .tok{opacity:.8}
+.sq.miss{animation:shake .35s}
+@keyframes shake{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+.big70 .sq{font-size:clamp(16px,4vw,42px)}
+@media(max-width:860px){main{grid-template-columns:minmax(0,1fr)}.grid{max-width:640px}}
+</style>
+<main>
+  <section class="card boardcard" aria-label="Game board"><div class="grid" id="grid"></div></section>
+
+<style>
+.tray{display:grid;gap:14px}
+.turn{display:flex;align-items:center;gap:10px;font:600 22px/1.2 Fredoka,sans-serif}
+.turn .dot{width:30px;height:30px;border-radius:50%;border:3px solid #000;flex:none}
+.hint{margin:6px 0 0;color:var(--muted);font-weight:600;font-size:15px}
+.dice{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;align-items:center;min-height:104px;margin-bottom:10px;cursor:pointer}
+.die{width:90px;height:90px;border-radius:20px;background:linear-gradient(145deg,#3aa0ff,#0b56c9);color:#fff;display:grid;place-items:center;font:700 40px/1 Fredoka,sans-serif;box-shadow:0 5px 0 #073a88,inset 0 3px 0 rgba(255,255,255,.35)}
+.die.green{background:linear-gradient(145deg,#4fd36b,#14873a);box-shadow:0 5px 0 #0a5323,inset 0 3px 0 rgba(255,255,255,.35)}
+.die.pink{background:linear-gradient(145deg,#ff7ac3,#d4207f);box-shadow:0 5px 0 #861150,inset 0 3px 0 rgba(255,255,255,.35)}
+.die.op{background:linear-gradient(145deg,#ffb347,#e06c00);box-shadow:0 5px 0 #8a4300,inset 0 3px 0 rgba(255,255,255,.35);font-family:Nunito,sans-serif;font-weight:800}
+.die.rolling{animation:wob .12s linear infinite}
+@keyframes wob{50%{transform:rotate(9deg) scale(1.05)}}
+.pips{display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);width:66%;height:66%;gap:6%}
+.pips i{border-radius:50%;background:#fff;visibility:hidden}
+.pips i.on{visibility:visible}
+.btn{border:0;border-radius:14px;padding:10px 16px;min-height:48px;font-weight:800;background:#ffd23f;color:#3a2a00;box-shadow:0 4px 0 #b89300}
+.btn.big{width:100%;font-size:22px;font-family:Fredoka,sans-serif}
+.btn.alt{background:light-dark(#ece6d4,#2b3a30);color:var(--ink);box-shadow:0 4px 0 light-dark(#c4bb9f,#111a14)}
+.btn:disabled{opacity:.45;cursor:default}
+.btns{display:flex;flex-wrap:wrap;gap:8px}
+.total{text-align:center;font:600 24px/1.3 Fredoka,sans-serif;min-height:1.4em;margin:8px 0}
+.win{font:700 26px/1.2 Fredoka,sans-serif;text-align:center;background:#ffd23f;color:#3a2a00;border-radius:16px;padding:12px;border:4px solid var(--edge)}
+.score{display:flex;flex-wrap:wrap;gap:8px}
+.chip{display:flex;align-items:center;gap:6px;padding:4px 10px 4px 4px;border-radius:999px;background:light-dark(#efe9d8,#13201a);font-weight:800;font-size:15px}
+.chip .dot{width:22px;height:22px;border-radius:50%;border:2px solid #000}
+.chip.on{outline:3px solid #ff9900}
+</style>
+  <aside class="tray">
+    <div class="win" id="win" hidden></div>
+    <section class="card" aria-live="polite">
+      <div class="turn"><span class="dot" id="dot"></span><span id="who"></span></div>
+      <p class="hint" id="hint"></p>
+    </section>
+    <section class="card">
+      <div class="dice" id="dice" aria-label="Roll the dice"></div>
+      <button class="btn big" id="roll">Roll</button>
+      <div class="total" id="total"></div>
+      <div class="btns">
+        <button class="btn alt" id="none" disabled>No square left</button>
+        <button class="btn alt" id="show" disabled>Show total</button>
+      </div>
+    </section>
+    <section class="card">
+      <div class="score" id="score"></div>
+      <div class="btns" style="margin-top:12px">
+        <button class="btn alt" id="undo">Undo</button>
+        <button class="btn alt" id="newgame">New game</button>
+      </div>
+    </section>
+  </aside>
+</main>
+
+<style>
+.rules{max-width:1400px;margin:0 auto;padding:0 max(4vw,14px) 40px}
+.rules details{background:var(--card);border:4px solid var(--edge);border-radius:22px;padding:14px 18px}
+.rules summary{font:600 20px Fredoka,sans-serif;cursor:pointer}
+.rules p,.rules li{max-width:72ch}
+.rules table{border-collapse:collapse;font-size:15px;margin-top:8px}
+.rules td,.rules th{text-align:left;padding:6px 14px 6px 0;border-bottom:1px solid light-dark(#ddd5c0,#344238);vertical-align:top}
+</style>
+<section class="rules">
+  <details>
+    <summary>How to play</summary>
+    <ol>
+      <li>Take turns rolling the dice to make a total.</li>
+      <li>Cover a square that has that number with a counter.</li>
+      <li>The winner is the first player to cover 3 squares in a line (across, down or diagonally).</li>
+    </ol>
+    <p><b>On the whiteboard:</b> tap <i>Roll</i>, let the student say the total, then they tap a square with that number. If every square with that number is already covered, tap <i>No square left</i>. <i>Show total</i> gives the answer and lights up the matching squares.</p>
+    <table>
+      <tr><th>Stage</th><th>Dice</th></tr>
+      <tr><td>Emergent</td><td>1 dot die, count to make the total</td></tr>
+      <tr><td>Perceptual 1</td><td>2 dot dice, add to make the total</td></tr>
+      <tr><td>Perceptual 2</td><td>2 numeral 1–6 dice, add to make the total</td></tr>
+      <tr><td>Figurative 1</td><td>a 1–3 die and a 7–12 die</td></tr>
+      <tr><td>Figurative 2</td><td>a 7–12 die and a sum die (−1, −2, +2, +3, +4, +5)</td></tr>
+      <tr><td>Counting back</td><td>a 7–12 die and a −1, −2, −3 die</td></tr>
+      <tr><td>Lucky 70 (extension)</td><td>2 tens dice (10, 20 … 60), add to make the total</td></tr>
+    </table>
+  </details>
+</section>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const r16=[1,2,3,4,5,6],r712=[7,8,9,10,11,12],tens=[10,20,30,40,50,60];
+const L7=[[7,8,9,10,11,12],[2,3,4,5,6,7],[7,7,8,9,10,11],[3,4,5,6,7,8],[5,6,7,8,9,10],[4,5,6,7,8,9]];
+const GAMES=[
+ {id:'emergent',t:'Emergent',s:'1 dot die',dice:[{f:r16,dots:1,c:'pink'}],b:[[1,2,3,4,5,6],[6,5,4,3,2,1],[4,5,6,1,2,3],[1,4,3,4,1,4],[2,5,2,5,2,5],[3,6,1,6,3,6]]},
+ {id:'perceptual-1',t:'Perceptual 1',s:'2 dot dice',dice:[{f:r16,dots:1,c:'green'},{f:r16,dots:1,c:'green'}],b:L7},
+ {id:'perceptual-2',t:'Perceptual 2',s:'2 numeral dice',dice:[{f:r16},{f:r16}],b:L7},
+ {id:'figurative-1',t:'Figurative 1',s:'1–3 & 7–12 dice',dice:[{f:r712},{f:[1,2,3,1,2,3]}],b:[[8,9,10,11,12,13],[14,15,8,9,10,11],[12,13,14,15,8,9],[10,11,12,13,14,15],[15,14,13,12,11,10],[9,8,10,11,12,13]]},
+ {id:'figurative-2',t:'Figurative 2',s:'7–12 & sum die',dice:[{f:r712},{f:[-1,-2,2,3,4,5],op:1}],b:[[5,6,7,8,9,10],[11,12,13,14,15,16],[17,5,6,7,8,9],[10,11,12,13,14,15],[16,17,7,8,9,10],[11,12,13,7,8,9]]},
+ {id:'counting-back',t:'Counting back',s:'7–12 & −1/−2/−3 dice',dice:[{f:r712},{f:[-1,-2,-3,-1,-2,-3],op:1}],b:[[4,5,6,7,8,9],[9,8,7,6,5,4],[7,8,9,4,5,6],[4,5,6,7,8,9],[9,8,7,6,5,4],[6,5,4,9,8,7]]},
+ {id:'lucky-70',t:'Lucky 70',s:'2 tens dice',dice:[{f:tens},{f:tens}],b:L7.map(r=>r.map(v=>v*10)),seventy:1}
+];
+const PL=[{n:'Blue',c:'#1e5bff'},{n:'Red',c:'#ff2a2a'},{n:'Yellow',c:'#ffcc00'},{n:'Purple',c:'#9b2fc9'}];
+const PIPS={1:[4],2:[0,8],3:[0,4,8],4:[0,2,6,8],5:[0,2,4,6,8],6:[0,2,3,5,6,8]};
+let G,S,np=2;
+
+function fresh(){S={cov:Array(36).fill(-1),cur:0,vals:null,state:'roll',shown:false,winner:null,line:[],hist:[]}}
+const total=()=>S.vals?S.vals.reduce((a,b)=>a+b,0):null;
+const flat=()=>G.b.flat();
+const face=(d,v)=>v==null?'?':d.dots?`<div class="pips">${Array.from({length:9},(_,k)=>`<i class="${PIPS[v].includes(k)?'on':''}"></i>`).join('')}</div>`:d.op?(v>0?'+'+v:'−'+(-v)):String(v);
+function snap(){S.hist.push(JSON.stringify({cov:S.cov,cur:S.cur,winner:S.winner,line:S.line}))}
+function lineOf(p){
+  const at=(r,c)=>r>=0&&r<6&&c>=0&&c<6&&S.cov[r*6+c]===p;
+  for(let r=0;r<6;r++)for(let c=0;c<6;c++)for(const[dr,dc]of[[0,1],[1,0],[1,1],[1,-1]])
+    if(at(r,c)&&at(r+dr,c+dc)&&at(r+2*dr,c+2*dc))return[0,1,2].map(k=>(r+k*dr)*6+c+k*dc);
+  return null;
+}
+
+function drawDice(){$('dice').innerHTML=G.dice.map((d,i)=>`<div class="die ${d.c||''}${d.op?' op':''}" id="d${i}">${face(d,S.vals?.[i])}</div>`).join('')}
+function render(){
+  document.querySelectorAll('#levels button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.id===G.id));
+  $('title').innerHTML=G.seventy?'Lucky <b>70</b>':'Lucky <b>7</b>';
+  $('np').innerHTML=[2,3,4].map(n=>`<button data-np="${n}" aria-pressed="${n===np}">${n} players</button>`).join('');
+  const P=PL[S.cur],t=total();
+  $('dot').style.background=P.c;
+  $('who').textContent=S.winner!=null?`${PL[S.winner].n} wins!`:`${P.n}’s turn`;
+  $('total').textContent=S.shown&&t!=null?S.vals.map((v,i)=>i?(v<0?' − '+(-v):' + '+v):String(v)).join('')+(S.vals.length>1?` = ${t}`:''):'';
+  $('roll').disabled=S.state!=='roll'||S.winner!=null;
+  $('none').disabled=S.state!=='find';$('show').disabled=S.state!=='find'||S.shown;
+  $('undo').disabled=!S.hist.length||S.state==='rolling';
+  let h;
+  if(S.winner!=null)h='Three in a line! Press New game to play again.';
+  else if(S.state==='roll')h='Tap Roll (or the dice).';
+  else if(S.state==='rolling')h='Rolling…';
+  else h=S.shown?(flat().some((v,i)=>v===t&&S.cov[i]<0)?'Tap one of the glowing squares.':`Every ${t} is covered, or there isn’t one. Tap No square left.`):'Work out the total, then tap a square with that number.';
+  if(!/^(Not |Look )/.test($('hint').textContent)||S.state!=='find')$('hint').textContent=h;
+  $('win').hidden=S.winner==null;if(S.winner!=null)$('win').textContent=`${PL[S.winner].n} gets three in a line!`;
+  $('score').innerHTML=PL.slice(0,np).map((p,i)=>`<span class="chip${i===S.cur&&S.winner==null?' on':''}"><span class="dot" style="background:${p.c}"></span>${p.n} · ${S.cov.filter(v=>v===i).length}</span>`).join('');
+  const g=$('grid');g.className='grid'+(S.state==='find'&&S.winner==null?' find':'')+(G.seventy?' big70':'');
+  g.innerHTML=flat().map((v,i)=>{const p=S.cov[i];const cls=['sq'];if(p>=0)cls.push('cov');if(S.shown&&p<0&&v===t&&S.winner==null)cls.push('match');if(S.line.includes(i))cls.push('win');
+    return `<button class="${cls.join(' ')}" data-i="${i}" aria-label="${v}${p>=0?', covered by '+PL[p].n:''}">${v}${p>=0?`<span class="tok" style="background:${PL[p].c}"></span>`:''}</button>`}).join('');
+}
+function roll(){
+  if(S.state!=='roll'||S.winner!=null)return;
+  S.state='rolling';render();
+  const vals=G.dice.map(d=>d.f[Math.floor(Math.random()*6)]);
+  const fin=()=>{S.vals=vals;S.state='find';S.shown=false;drawDice();render()};
+  if(reduce)return fin();
+  G.dice.forEach((d,i)=>{const el=$('d'+i);el.classList.add('rolling');const t=setInterval(()=>{el.innerHTML=face(d,d.f[Math.floor(Math.random()*6)])},80);setTimeout(()=>{clearInterval(t);el.classList.remove('rolling')},850)});
+  setTimeout(fin,900);
+}
+function endTurn(){S.vals=null;S.state='roll';S.shown=false;if(S.winner==null)S.cur=(S.cur+1)%np;drawDice();render()}
+function tap(el){
+  if(S.state!=='find')return;
+  const i=+el.dataset.i,v=flat()[i];
+  if(S.cov[i]>=0)return;
+  if(v!==total()){$('hint').textContent=`Not ${v}. Check the total again.`;el.classList.remove('miss');void el.offsetWidth;el.classList.add('miss');return}
+  snap();S.cov[i]=S.cur;
+  const l=lineOf(S.cur);if(l){S.winner=S.cur;S.line=l}
+  endTurn();
+}
+function none(){
+  if(S.state!=='find')return;
+  if(flat().some((v,i)=>v===total()&&S.cov[i]<0)){$('hint').textContent=`Look again. There is still a ${total()} to cover.`;return}
+  endTurn();
+}
+function load(id){G=GAMES.find(g=>g.id===id)||GAMES[1];fresh();drawDice();$('hint').textContent='';render()}
+
+$('levels').innerHTML=GAMES.map(g=>`<button data-id="${g.id}">${g.t}<small>${g.s}</small></button>`).join('');
+$('levels').addEventListener('click',e=>{const b=e.target.closest('button');if(b)location.hash=b.dataset.id});
+addEventListener('hashchange',()=>load(location.hash.slice(1)));
+$('np').addEventListener('click',e=>{const b=e.target.closest('button');if(b){np=+b.dataset.np;load(G.id)}});
+$('grid').addEventListener('click',e=>{const s=e.target.closest('.sq');if(s)tap(s)});
+$('roll').addEventListener('click',roll);$('dice').addEventListener('click',roll);
+$('none').addEventListener('click',none);
+$('show').addEventListener('click',()=>{S.shown=true;$('hint').textContent='';render()});
+$('newgame').addEventListener('click',()=>load(G.id));
+$('undo').addEventListener('click',()=>{const h=S.hist.pop();if(!h)return;Object.assign(S,JSON.parse(h));S.vals=null;S.state='roll';S.shown=false;drawDice();$('hint').textContent='';render()});
+load(location.hash.slice(1));
+}
+</script>
+</body>
+</html>
