@@ -1,0 +1,578 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Morning Routine</title>
+<meta name="claude:search" content="A kindergarten morning routine board for the interactive whiteboard. Children tap to circle today on a calendar, choose the season and weather, and count the days at school with 3D base ten rods, ten frames, tally marks and an ordinal number grid. Each class opens with its own password and keeps its own counts, with a celebration on the 100th day.">
+<meta name="description" content="Kindergarten morning routine for the interactive whiteboard: calendar and weather, then count the days at school with base ten rods, ten frames, tally marks and ordinal numbers. Each class keeps its own count.">
+<link rel="stylesheet" href="../assets/fonts/fonts.css">
+<link rel="stylesheet" href="../assets/kit.css">
+<style>
+/* VOICE: the kindergarten morning mat; calm, bright, one thing at a time.
+   IDEA: the wall display a class gathers round each morning, one board per tab.
+   PICTURE: big boards that fill the whiteboard, school-print numerals, chunky black outlines, primary colours.
+   COLOUR and TYPE: warm cream wall, black outlines, primary-colour fills; Andika for the children's words, Fredoka for headings. */
+:root{--bg:light-dark(#fbf3e2,#17130e);--acc:#1e5bff;--acc2:#ffd23f;--paper:#fff;--line:#141414}
+body{display:flex;flex-direction:column;min-height:100vh}
+.kid{font-family:Andika,Nunito,sans-serif}
+[hidden]{display:none!important}
+
+/* header */
+.top{width:100%}
+.top h1 .cls{font:700 .62em Andika,Nunito,sans-serif;background:var(--acc2);color:#2a1d00;border:3px solid var(--edge);border-radius:12px;padding:0 10px;margin-left:8px;vertical-align:middle}
+.status{font-weight:800;font-size:14px;padding:4px 10px;border-radius:999px;background:var(--soft);color:var(--muted);white-space:nowrap}
+.status.bad{background:#ffe0e0;color:#8a1010}
+.status.ok{background:#dff5e3;color:#14612a}
+.iconbtn{border:3px solid var(--edge);background:var(--card);border-radius:999px;min-height:44px;min-width:44px;padding:4px 12px;font-weight:800}
+
+/* tabs */
+.tabs{display:flex;flex-wrap:wrap;gap:8px;max-width:1500px;width:100%;margin:0 auto;padding:0 max(3vw,14px) 10px}
+.tabs button{flex:1 1 150px;border:3px solid var(--edge);border-radius:16px;background:var(--card);min-height:54px;font:600 20px/1.1 Fredoka,sans-serif;display:flex;align-items:center;justify-content:center;gap:8px;box-shadow:0 4px 0 rgba(0,0,0,.18)}
+.tabs button[aria-selected=true]{background:var(--edge);color:#fff}
+.tabs svg{width:28px;height:28px;flex:none}
+
+main{flex:1;display:flex;flex-direction:column;max-width:1500px;width:100%;margin:0 auto;padding:0 max(3vw,14px) 18px}
+.panel{flex:1;display:flex;flex-direction:column;background:var(--paper);color:#141414;border:3px solid var(--edge);border-radius:22px;box-shadow:0 6px 0 rgba(0,0,0,.16);padding:clamp(12px,2vw,26px);position:relative;min-height:0}
+.panel .fixbtn{position:absolute;right:12px;bottom:12px;z-index:3}
+.hint{color:#5b5247}
+.tap-hint{font:700 18px Andika,sans-serif;color:#5b5247;text-align:center;margin:0 0 8px}
+.board{border:0;background:none;padding:0;margin:0;cursor:pointer;display:block;width:100%;color:inherit;border-radius:14px}
+.board:active{transform:scale(.995)}
+.count{font:400 clamp(70px,10vw,150px)/1 Andika,sans-serif;text-align:center;color:#141414}
+.count small{display:block;font-size:clamp(16px,1.6vw,22px);color:#5b5247;margin-top:6px}
+.pop{animation:pop .45s ease-out}
+@keyframes pop{0%{transform:scale(.4);opacity:.2}60%{transform:scale(1.12)}100%{transform:scale(1);opacity:1}}
+
+/* class picker */
+.pick{max-width:900px;margin:10px auto;width:100%;padding:0 max(3vw,14px)}
+.pick .box{padding:clamp(16px,3vw,30px)}
+.classes{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:12px;margin:14px 0}
+.classes button{min-height:96px;border:3px solid var(--edge);border-radius:18px;background:var(--acc2);color:#2a1d00;font:700 28px/1.1 Andika,sans-serif;box-shadow:0 5px 0 #9b7413;padding:10px}
+.classes button[aria-pressed=true]{background:var(--acc);color:#fff;box-shadow:0 5px 0 #0d3399}
+.pw{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:10px}
+.pw input{flex:1 1 200px;font-size:24px}
+.err{color:#b3121b;font-weight:800;min-height:1.5em;margin:8px 0 0}
+.empty{background:var(--soft);border-radius:14px;padding:16px;font-weight:700}
+
+/* calendar */
+.cal{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:clamp(12px,2.4vw,34px);align-items:start}
+.week,.month{border:3px double var(--line);outline:2px solid var(--line);outline-offset:-7px;padding:6px;background:#fff}
+.week table,.month table{width:100%;border-collapse:collapse;table-layout:fixed}
+.week th,.month th.mname{font:700 clamp(22px,2.6vw,38px)/1.2 Andika,sans-serif;padding:4px;border-bottom:3px solid var(--line)}
+.week table{table-layout:auto}
+.week td{font:400 clamp(14px,1.55vw,24px)/1 Andika,sans-serif;border-bottom:2px solid var(--line);height:clamp(32px,5.4vh,56px);padding:0 4px;white-space:nowrap}
+.week tr:last-child td{border-bottom:0}
+.week td.l{text-align:right;padding-right:.35em;color:#141414}
+.week tr.today td{background:#d9ead3;font-weight:700}
+.month th.d{font:400 clamp(12px,1.35vw,20px)/1.2 Andika,sans-serif;border:2px solid var(--line);border-top:0;padding:6px 2px}
+.month td{border:2px solid var(--line);height:clamp(34px,6vh,66px);text-align:center;font:400 clamp(20px,2.6vw,40px)/1 Andika,sans-serif;position:relative}
+.month td svg.ring{position:absolute;inset:-4px -6px;width:calc(100% + 12px);height:calc(100% + 8px);pointer-events:none;overflow:visible}
+.ring ellipse{fill:none;stroke:#e3121b;stroke-width:4;stroke-dasharray:400;stroke-dashoffset:0}
+.ring.draw ellipse{animation:drawring .9s ease-out}
+@keyframes drawring{from{stroke-dashoffset:400}}
+.month .board{height:100%}
+.today-hint{animation:breathe 1.6s ease-in-out infinite}
+@keyframes breathe{50%{opacity:.45}}
+.sky{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:18px;align-items:center;margin-top:clamp(8px,1.6vh,22px)}
+.sky .words{text-align:center;font:400 clamp(18px,2vw,30px)/1.3 Andika,sans-serif}
+.chip{border:3px solid var(--line);border-radius:14px;background:#fff7d6;font:700 clamp(20px,2.3vw,34px)/1.1 Andika,sans-serif;padding:3px 14px;margin:3px;min-height:48px;box-shadow:0 4px 0 rgba(0,0,0,.2)}
+.chip.unset{background:#eee;color:#5b5247;font-weight:400}
+.seasonpic{border:3px solid var(--line);border-radius:10px;padding:0;background:#fff;width:clamp(110px,min(15vw,22vh),210px);aspect-ratio:1;overflow:hidden}
+.seasonpic img{width:100%;height:100%;object-fit:cover;display:block}
+@media(max-width:820px){.cal{grid-template-columns:minmax(0,1fr)}}
+
+/* base ten */
+.bt{display:grid;grid-template-rows:minmax(0,1fr) auto;gap:12px;flex:1;min-height:0}
+.rods{display:flex;justify-content:space-between;align-items:flex-end;gap:2%;height:100%;min-height:220px;max-height:58vh;padding:4px 1%}
+.rods svg{height:100%;width:auto;max-width:9%;flex:0 1 auto}
+.rods .new rect.f{animation:flash .6s ease-out}
+@keyframes flash{0%{fill:#fff}}
+.btbottom{display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:12px}
+.picture{height:clamp(110px,22vh,220px);display:flex;justify-content:center}
+.picture img{height:100%;width:auto;max-width:100%;object-fit:contain}
+
+/* ten frames, tally, ordinals: board + count side by side */
+.split{display:grid;grid-template-columns:minmax(0,1fr) minmax(160px,24%);gap:clamp(12px,2vw,30px);align-items:center;flex:1}
+@media(max-width:820px){.split{grid-template-columns:minmax(0,1fr)}}
+.frames{display:grid;grid-template-columns:1fr 1fr;gap:clamp(10px,2.4vh,26px) clamp(18px,4vw,60px);max-width:min(100%,calc((100vh - 250px)*1.08));margin:0 auto}
+.frame{display:grid;grid-template-columns:repeat(5,1fr);border:3px solid var(--line);background:var(--line);gap:2px}
+.frame i{aspect-ratio:1.15;background:#fff;display:grid;place-items:center}
+.frame i b{width:62%;aspect-ratio:1;border-radius:50%;display:block}
+.tally{display:grid;grid-template-columns:repeat(5,1fr);gap:clamp(12px,3vh,34px) clamp(14px,3vw,44px);max-width:min(100%,calc((100vh - 250px)*1.15));margin:0 auto}
+.tally i{aspect-ratio:1;border:3px solid var(--line);background:#fff;display:block}
+.tally svg{width:100%;height:100%;display:block}
+.tally path{fill:none;stroke:#111;stroke-linecap:round}
+.tally .new path:last-child{stroke-dasharray:120;animation:ink .5s ease-out}
+@keyframes ink{from{stroke-dashoffset:120}}
+.ords{display:grid;grid-template-columns:repeat(10,1fr);border:3px solid var(--line);background:var(--line);gap:2px;max-width:min(100%,calc((100vh - 230px)*1.22));margin:0 auto}
+.ords i{aspect-ratio:1.25;background:#fff;display:grid;place-items:center;font:700 clamp(11px,1.45vw,24px)/1 Andika,sans-serif;font-style:normal;color:#141414;transition:background .25s}
+.ords i.w{color:#fff}
+
+/* dialogs */
+dialog{border:3px solid var(--edge);border-radius:20px;background:var(--card);color:var(--ink);padding:20px;max-width:min(560px,94vw);box-shadow:0 10px 0 rgba(0,0,0,.2)}
+dialog::backdrop{background:rgba(20,15,10,.45)}
+dialog h2{margin:0 0 10px}
+.opts{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.opts button{min-height:70px;border:3px solid var(--edge);border-radius:16px;background:#fff7d6;color:#141414;font:700 24px/1.1 Andika,sans-serif}
+.opts button[aria-pressed=true]{background:var(--acc);color:#fff}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:10px 0}
+.mlist{display:grid;gap:6px;margin:8px 0}
+.mlist div{display:flex;align-items:center;gap:8px;background:var(--soft);border-radius:12px;padding:6px 10px;font-weight:800}
+.mlist div span{flex:1}
+details.setup{margin-top:12px}
+details.setup summary{font-weight:800;cursor:pointer}
+details.setup input{width:100%}
+
+/* celebration */
+.party{position:fixed;inset:0;z-index:50;display:grid;place-items:center;background:rgba(255,248,225,.55);cursor:pointer}
+.party canvas{position:absolute;inset:0;width:100%;height:100%}
+.party .msg{position:relative;text-align:center;background:#fff;border:5px solid var(--line);border-radius:30px;padding:24px 44px;box-shadow:0 10px 0 rgba(0,0,0,.25);animation:pop .6s ease-out;color:#141414}
+.party .big{font:400 clamp(90px,16vw,220px)/1 Andika,sans-serif;color:#e3121b}
+.party .msg p{font:700 clamp(26px,3.4vw,46px)/1.2 Andika,sans-serif;margin:6px 0 0}
+.party .msg small{display:block;font:600 16px Nunito,sans-serif;color:#5b5247;margin-top:10px}
+</style>
+</head>
+<body>
+<header class="top">
+  <a class="home" href="../index.html">← All activities</a>
+  <h1>Morning Routine<span class="cls" id="clsName" hidden></span></h1>
+  <span class="sp"></span>
+  <span class="status" id="status" hidden></span>
+  <button class="iconbtn" id="mute" aria-pressed="false" title="Sound on or off">🔊 Sound</button>
+  <button class="iconbtn" id="change" hidden>Change class</button>
+</header>
+
+<!-- CLASS PICKER -->
+<section class="pick" id="pick">
+  <div class="box">
+    <h2 style="margin:0">Choose your class</h2>
+    <div id="classList" class="classes" role="group" aria-label="Classes"></div>
+    <div id="pwRow" hidden>
+      <label class="lab" for="pw">Password for <span id="pwFor"></span></label>
+      <div class="pw"><input class="txt" id="pw" type="password" autocomplete="off"><button class="btn main" id="go">Open</button></div>
+      <label class="row" style="font-weight:700"><input type="checkbox" id="remember" checked> Remember this class on this computer</label>
+    </div>
+    <p class="err" id="pickErr" role="alert"></p>
+    <div class="row"><button class="btn" id="manage">⚙ Manage classes</button><span class="hint" id="modeNote"></span></div>
+  </div>
+</section>
+
+<!-- APP -->
+<nav class="tabs" id="tabs" role="tablist" hidden>
+  <button role="tab" data-t="cal" aria-selected="true"><svg viewBox="0 0 28 28"><rect x="3" y="5" width="22" height="20" rx="3" fill="#fff" stroke="currentColor" stroke-width="2.5"/><rect x="3" y="5" width="22" height="6" fill="#e3121b"/><ellipse cx="17" cy="18" rx="5" ry="3.5" fill="none" stroke="#e3121b" stroke-width="2"/></svg>Calendar</button>
+  <button role="tab" data-t="bt" aria-selected="false"><svg viewBox="0 0 28 28"><g stroke="#141414" stroke-width="1.5"><rect x="5" y="4" width="6" height="21" fill="#00b0f0"/><rect x="5" y="4" width="6" height="7" fill="#ff0"/><rect x="5" y="18" width="6" height="7" fill="#ff0"/><rect x="15" y="4" width="6" height="21" fill="#7030a0"/><rect x="15" y="11" width="6" height="7" fill="#d12fbe"/></g></svg>Base Ten</button>
+  <button role="tab" data-t="tf" aria-selected="false"><svg viewBox="0 0 28 28"><rect x="2" y="8" width="24" height="11" fill="#fff" stroke="#141414" stroke-width="2"/><circle cx="6.8" cy="11" r="1.9" fill="#e3121b"/><circle cx="11.6" cy="11" r="1.9" fill="#1e5bff"/><circle cx="16.4" cy="11" r="1.9" fill="#14a83c"/><circle cx="6.8" cy="16" r="1.9" fill="#ffa500"/></svg>Ten Frames</button>
+  <button role="tab" data-t="ta" aria-selected="false"><svg viewBox="0 0 28 28"><g stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M7 6v16M11.5 6v16M16 6v16M20.5 6v16M4 18l20-8"/></g></svg>Tally</button>
+  <button role="tab" data-t="or" aria-selected="false"><svg viewBox="0 0 28 28"><g stroke="#141414" stroke-width="1.5"><rect x="3" y="5" width="7" height="8" fill="#ff0"/><rect x="10" y="5" width="7" height="8" fill="#800080"/><rect x="17" y="5" width="7" height="8" fill="#fff"/><rect x="3" y="13" width="7" height="8" fill="#fff"/><rect x="10" y="13" width="7" height="8" fill="#fff"/><rect x="17" y="13" width="7" height="8" fill="#fff"/></g></svg>Ordinals</button>
+</nav>
+
+<main id="app" hidden>
+  <!-- Calendar -->
+  <section class="panel" id="p-cal" role="tabpanel">
+    <p class="tap-hint" id="calHint">Tap the calendar to find today</p>
+    <div class="cal">
+      <div class="week"><table><thead><tr><th colspan="2">Days of the Week</th></tr></thead><tbody id="weekRows"></tbody></table></div>
+      <button class="board month" id="calBoard" aria-label="Calendar. Tap to circle today."><table><thead><tr><th class="mname" colspan="7" id="mName"></th></tr><tr id="dNames"></tr></thead><tbody id="mBody"></tbody></table></button>
+    </div>
+    <div class="sky">
+      <div class="words">
+        <div>The season is</div>
+        <div><button class="chip" id="seasonBtn"></button></div>
+        <div>The weather is</div>
+        <div><button class="chip" id="weatherBtn"></button> and <button class="chip" id="tempBtn"></button></div>
+      </div>
+      <button class="seasonpic" id="seasonPic" title="Show another picture"><img alt="" id="seasonImg"></button>
+    </div>
+  </section>
+
+  <!-- Base Ten -->
+  <section class="panel" id="p-bt" role="tabpanel" hidden>
+    <div class="bt">
+      <button class="board rods" id="btBoard" aria-label="Base ten rods. Tap to add a day."></button>
+      <div class="btbottom">
+        <div class="picture"><img id="btPic" alt=""></div>
+        <div class="count" id="btCount" aria-live="polite"></div>
+      </div>
+    </div>
+    <button class="btn sm fixbtn" data-fix="mab">✎ Fix count</button>
+  </section>
+
+  <!-- Ten Frames -->
+  <section class="panel" id="p-tf" role="tabpanel" hidden>
+    <div class="split">
+      <button class="board frames" id="tfBoard" aria-label="Ten frames. Tap to add a day."></button>
+      <div class="count" id="tfCount" aria-live="polite"></div>
+    </div>
+    <button class="btn sm fixbtn" data-fix="frame">✎ Fix count</button>
+  </section>
+
+  <!-- Tally -->
+  <section class="panel" id="p-ta" role="tabpanel" hidden>
+    <div class="split">
+      <button class="board tally" id="taBoard" aria-label="Tally marks. Tap to add a day."></button>
+      <div class="count" id="taCount" aria-live="polite"></div>
+    </div>
+    <button class="btn sm fixbtn" data-fix="tally">✎ Fix count</button>
+  </section>
+
+  <!-- Ordinals -->
+  <section class="panel" id="p-or" role="tabpanel" hidden>
+    <div class="split">
+      <button class="board ords" id="orBoard" aria-label="Ordinal numbers. Tap to colour the next day."></button>
+      <div class="count" id="orCount" aria-live="polite"></div>
+    </div>
+    <button class="btn sm fixbtn" data-fix="ord">✎ Fix count</button>
+  </section>
+</main>
+
+<!-- choose dialog (season / weather / temperature) -->
+<dialog id="chooseDlg"><h2 id="chooseTitle"></h2><div class="opts" id="chooseOpts"></div><div class="row"><button class="btn" id="chooseClose">Close</button></div></dialog>
+
+<!-- fix count dialog -->
+<dialog id="fixDlg">
+  <h2 id="fixTitle">Fix the count</h2>
+  <p class="hint" style="margin-top:0">For when a day was missed or tapped twice. Children's taps add one day at a time.</p>
+  <div class="row"><button class="btn" id="fixUndo">↶ Take one away</button><button class="btn" id="fixAdd">＋ Add one</button></div>
+  <div class="row"><label for="fixNum" style="font-weight:800">Set the count to</label><input class="num" id="fixNum" type="number" min="0" max="999" inputmode="numeric"><button class="btn main" id="fixSet">Set</button></div>
+  <div class="row"><button class="btn" id="fixAll">Set every tab to this number</button><button class="btn" id="fixReset">Start again at 0</button></div>
+  <div class="row"><button class="btn" id="fixClose">Close</button></div>
+</dialog>
+
+<!-- manage classes dialog -->
+<dialog id="manDlg">
+  <h2>Manage classes</h2>
+  <p class="hint" id="manMode" style="margin-top:0"></p>
+  <div id="teacherRow"><label class="lab" for="tpw">Teacher password</label><input class="txt" id="tpw" type="password" autocomplete="off" style="width:100%"></div>
+  <div class="mlist" id="manList"></div>
+  <label class="lab">Add a class</label>
+  <div class="row"><input class="txt" id="newName" placeholder="Class name, e.g. KA" style="flex:1 1 160px"><input class="txt" id="newPw" placeholder="Class password" style="flex:1 1 160px"><button class="btn main" id="addCls">Add</button></div>
+  <p class="err" id="manErr" role="alert"></p>
+  <details class="setup"><summary>Google connection (shares classes between computers)</summary>
+    <p class="hint">Paste the web app link from your Google Apps Script. Leave it empty to keep classes on this computer only.</p>
+    <input class="txt" id="apiUrl" placeholder="https://script.google.com/macros/s/…/exec">
+    <div class="row"><button class="btn" id="saveApi">Save link</button></div>
+  </details>
+  <div class="row"><button class="btn" id="manClose">Close</button></div>
+</dialog>
+
+<div class="party" id="party" hidden><canvas id="confetti"></canvas><div class="msg"><div class="big" id="partyNum">100</div><p id="partyText">100 days of school!</p><small>Tap to keep counting</small></div></div>
+
+<script src="../assets/kit.js"></script>
+<script>
+/* ============ SETTINGS ============
+   Paste your Google Apps Script web app link between the quotes so every computer shares the classes.
+   Left empty, classes are kept on each computer (a link saved in ⚙ Manage classes also works, per computer). */
+const SCRIPT_URL='';
+
+(function(){
+const $=K.$, esc=K.esc;
+const PICTURES=["apple","bat-and-ball","bee","blue","boat","boil","book","car","caterpillar","chicken","cloud","corn","duck","earth","egg","feather","fish","goat","house","igloo","jelly","kite","leaf","mixer","moon","mouse","nest","octopus","pie","pig","queen","rainbow","ring","shell","snail","snake","sock","turtle","umbrella","van-2","van","watch","x-ray","yak","zebra"];
+const SEASONS={summer:[1,2,3,4,5,6,7,8,9],autumn:[10,11,12,13,14,15,16,17,18],winter:[28,29,30,31,32,33,34,35,36],spring:[19,20,21,22,23,24,25,26,27]};
+const SEASON_NAMES={summer:'Summer',autumn:'Autumn',winter:'Winter',spring:'Spring'};
+const WEATHER=['Sunny ☀️','Cloudy ☁️','Rainy 🌧️','Stormy ⛈️','Snowy ❄️','Windy 🌬️','Foggy 🌫️'];
+const TEMPS=['Hot 🥵','Warm 🌞','Mild 🌤️','Cold 🥶','Freezing 🧊','Chilly 🍂','Balmy 🌺'];
+const PAL=['#FF0000','#0000FF','#FFFF00','#00FF00','#FFA500','#800080'];
+const WHITE_TEXT=new Set(['#0000FF','#800080']);
+const DAYS=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+const NAMES={mab:'Base Ten',frame:'Ten Frames',tally:'Tally',ord:'Ordinals'};
+
+/* ---------- small helpers ---------- */
+const store=K.store;
+const todayISO=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const seasonForMonth=m=>m===11||m<=1?'summer':m<=4?'autumn':m<=7?'winter':'spring'; // Southern Hemisphere
+const shown=n=>n<=0?0:((n-1)%100)+1;            // what the board shows: 1..100, then 101 shows 1 again
+const block=n=>n<=0?0:Math.floor((n-1)/100);     // which hundred we are in
+function hash(a){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)}
+const colourAt=(kind,i)=>PAL[hash(state.seed*7919+kind*100003+i)%6];
+const ordinal=n=>{const s=n%100;return n+(s>=11&&s<=13?'th':['th','st','nd','rd'][n%10]||'th')};
+function newData(){return{v:1,seed:K.ri(1,1e9),mab:0,frame:0,tally:0,ord:0,cal:null,season:null,weather:null,temp:null,updated:0}}
+
+/* ---------- sound ---------- */
+let muted=store.get('mr.muted',false),ac=null;
+function tone(f,t0,d,type='triangle',v=.18){if(muted)return;try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();const o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.value=f;const t=ac.currentTime+t0;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.02);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+d+.05)}catch(e){}}
+const blip=()=>tone(660+Math.random()*120,0,.18,'sine',.15);
+const fanfare=()=>[523,659,784,1047,784,1047].forEach((f,i)=>tone(f,i*.14,i===5?.9:.22,'triangle',.2));
+function setMute(){$('mute').setAttribute('aria-pressed',muted);$('mute').textContent=muted?'🔇 Sound off':'🔊 Sound'}
+$('mute').onclick=()=>{muted=!muted;store.set('mr.muted',muted);setMute()};setMute();
+
+/* ============ STORAGE: Google Apps Script, or this computer ============ */
+const apiUrl=()=>SCRIPT_URL||store.get('mr.api','');
+const Remote={
+  async call(params,body){
+    const u=apiUrl()+'?'+new URLSearchParams(params);
+    const r=await fetch(u,body?{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(body)}:{});
+    const j=await r.json(); if(!j.ok)throw Object.assign(new Error(j.error||'Error'),{server:true}); return j;
+  },
+  async list(){return (await this.call({action:'list'})).classes},
+  async open(name,pass){return (await this.call({action:'open',name,pass})).data},
+  async save(name,pass,data){return this.call({action:'save'},{name,pass,data})},
+  async add(teacher,name,pass){return this.call({action:'add'},{teacher,name,pass,data:newData()})},
+  async remove(teacher,name){return this.call({action:'remove'},{teacher,name})}
+};
+const Local={
+  all(){return store.get('mr.local',{})},put(a){store.set('mr.local',a)},
+  async list(){return Object.keys(this.all()).sort()},
+  async open(name,pass){const c=this.all()[name];if(!c)throw Object.assign(new Error('That class is not on this computer.'),{server:true});if(c.pass!==pass)throw Object.assign(new Error('That password is not right. Try again.'),{server:true});return c.data},
+  async save(name,pass,data){const a=this.all();if(a[name]){a[name].data=data;this.put(a)}return{ok:true}},
+  async add(_t,name,pass){const a=this.all();if(a[name])throw Object.assign(new Error('There is already a class called '+name+'.'),{server:true});a[name]={pass,data:newData()};this.put(a);return{ok:true}},
+  async remove(_t,name){const a=this.all();delete a[name];this.put(a);return{ok:true}}
+};
+const S=()=>apiUrl()?Remote:Local;
+
+/* ============ CLASS PICKER ============ */
+let cls=null,state=newData(),chosen=null;
+function showPick(){
+  $('pick').hidden=false;$('app').hidden=true;$('tabs').hidden=true;$('change').hidden=true;$('clsName').hidden=true;$('status').hidden=true;
+  $('pwRow').hidden=true;$('pickErr').textContent='';chosen=null;
+  $('modeNote').textContent=apiUrl()?'Classes are shared through your Google sheet.':'Classes are saved on this computer only.';
+  loadClassList();
+}
+async function loadClassList(){
+  const box=$('classList');box.innerHTML='<p class="hint">Loading classes…</p>';
+  try{
+    const list=await S().list();
+    box.innerHTML=list.length?list.map(n=>`<button data-n="${esc(n)}" aria-pressed="false">${esc(n)}</button>`).join(''):'<p class="empty">No classes yet. Tap ⚙ Manage classes to add one.</p>';
+  }catch(e){box.innerHTML='';$('pickErr').textContent='Could not reach the Google sheet. Check the internet, then reload the page.'}
+}
+$('classList').onclick=e=>{
+  const b=e.target.closest('button[data-n]');if(!b)return;
+  chosen=b.dataset.n;$('classList').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));
+  $('pwFor').textContent=chosen;$('pwRow').hidden=false;$('pw').value='';$('pickErr').textContent='';$('pw').focus();
+};
+$('pw').onkeydown=e=>{if(e.key==='Enter')$('go').click()};
+$('go').onclick=()=>openClass(chosen,$('pw').value,$('remember').checked);
+$('change').onclick=()=>{store.set('mr.last',null);cls=null;showPick()};
+
+async function openClass(name,pass,remember){
+  if(!name)return;
+  $('pickErr').textContent='Opening…';
+  const cache=store.get('mr.cache.'+name,null);
+  let data=null;
+  try{data=await S().open(name,pass)}
+  catch(e){
+    if(e.server){$('pickErr').textContent=e.message;return}
+    if(cache&&cache.pass===pass){data=cache.data}   // offline: use this computer's copy
+    else{$('pickErr').textContent='Could not reach the Google sheet. Check the internet and try again.';return}
+  }
+  data=Object.assign(newData(),data||{});
+  // if this computer has newer taps that never reached the sheet, keep them
+  if(cache&&cache.pending&&cache.pass===pass&&cache.data&&cache.data.updated>(data.updated||0))data=Object.assign(newData(),cache.data);
+  cls={name,pass};state=data;
+  if(remember)store.set('mr.last',{name,pass});else store.set('mr.last',null);
+  store.set('mr.cache.'+name,{pass,data:state,pending:!!(cache&&cache.pending)});
+  if(cache&&cache.pending)queueSave(0);
+  $('pick').hidden=true;$('app').hidden=false;$('tabs').hidden=false;$('change').hidden=false;
+  $('clsName').textContent=name;$('clsName').hidden=false;
+  setStatus(apiUrl()?(cache&&cache.pending?'wait':'ok'):'local');
+  renderAll();showTab(store.get('mr.tab','cal'));
+}
+
+/* ---------- saving ---------- */
+let saveTimer=null,saving=false,again=false;
+function setStatus(s){const el=$('status');el.hidden=false;el.className='status'+(s==='ok'?' ok':s==='bad'?' bad':'');
+  el.textContent={ok:'✓ Saved',busy:'Saving…',wait:'Saving…',bad:'⚠ Not saved yet. Will keep trying.',local:'Saved on this computer'}[s]}
+function commit(){
+  state.updated=Date.now();
+  store.set('mr.cache.'+cls.name,{pass:cls.pass,data:state,pending:!!apiUrl()});
+  if(apiUrl()){setStatus('busy');queueSave(500)}else{Local.save(cls.name,cls.pass,state);setStatus('local')}
+}
+function queueSave(ms){clearTimeout(saveTimer);saveTimer=setTimeout(doSave,ms)}
+async function doSave(){
+  if(!cls||!apiUrl())return;
+  if(saving){again=true;return}
+  saving=true;const name=cls.name,pass=cls.pass,snap=JSON.parse(JSON.stringify(state));
+  try{await Remote.save(name,pass,snap);
+    const c=store.get('mr.cache.'+name,null);if(c&&c.data&&c.data.updated===snap.updated){c.pending=false;store.set('mr.cache.'+name,c)}
+    if(cls&&cls.name===name)setStatus('ok');
+  }catch(e){if(cls&&cls.name===name)setStatus('bad');queueSave(20000)}
+  saving=false;if(again){again=false;queueSave(0)}
+}
+addEventListener('online',()=>{if(cls&&apiUrl())queueSave(0)});
+
+/* ============ TABS ============ */
+let tab='cal';
+function showTab(t){
+  if(!['cal','bt','tf','ta','or'].includes(t))t='cal';tab=t;store.set('mr.tab',t);
+  document.querySelectorAll('#tabs [role=tab]').forEach(b=>b.setAttribute('aria-selected',b.dataset.t===t));
+  ['cal','bt','tf','ta','or'].forEach(k=>$('p-'+k).hidden=k!==t);
+}
+$('tabs').onclick=e=>{const b=e.target.closest('[role=tab]');if(b)showTab(b.dataset.t)};
+
+/* ============ CALENDAR ============ */
+let seasonPicIx=0;
+function renderCal(animate){
+  const now=new Date(),y=now.getFullYear(),m=now.getMonth();
+  $('mName').textContent=now.toLocaleString('en-AU',{month:'long'});
+  $('dNames').innerHTML=DAYS.map(d=>`<th class="d">${d}</th>`).join('');
+  const first=new Date(y,m,1).getDay(),len=new Date(y,m+1,0).getDate();
+  let ring=0,wd=-1;
+  if(state.cal){const [cy,cm,cd]=state.cal.split('-').map(Number);if(cy===y&&cm===m+1)ring=cd;wd=new Date(cy,cm-1,cd).getDay()}
+  let h='';
+  for(let r=0;r<6;r++){h+='<tr>';for(let c=0;c<7;c++){const d=r*7+c-first+1;const ok=d>=1&&d<=len;
+    h+=`<td>${ok?d:''}${ok&&d===ring?`<svg class="ring${animate?' draw':''}" viewBox="0 0 100 60" preserveAspectRatio="none"><ellipse cx="50" cy="30" rx="47" ry="26" pathLength="400" vector-effect="non-scaling-stroke"/></svg>`:''}</td>`}h+='</tr>'}
+  $('mBody').innerHTML=h;
+  $('weekRows').innerHTML=DAYS.map((d,i)=>{const l=i===wd?'Today is':i===wd-1?'Yesterday was':i===wd+1?'Tomorrow will be':'';
+    return `<tr class="${i===wd?'today':''}"><td class="l">${l}</td><td>${d}</td></tr>`}).join('');
+  const isToday=state.cal===todayISO();
+  $('calHint').textContent=isToday?'Today is circled. Well done!':'Tap the calendar to find today';
+  $('calHint').classList.toggle('today-hint',!isToday);
+  renderSky();
+}
+function renderSky(){
+  const s=state.season||seasonForMonth(new Date().getMonth());
+  $('seasonBtn').textContent=SEASON_NAMES[s];
+  const w=$('weatherBtn'),t=$('tempBtn');
+  w.textContent=state.weather||'Tap to choose';w.classList.toggle('unset',!state.weather);
+  t.textContent=state.temp||'Tap to choose';t.classList.toggle('unset',!state.temp);
+  const list=SEASONS[s];$('seasonImg').src=`../assets/morning/seasons/${s}-${list[seasonPicIx%list.length]}.webp`;
+  $('seasonImg').alt=SEASON_NAMES[s]+' picture';
+}
+$('calBoard').onclick=()=>{state.cal=todayISO();renderCal(true);blip();commit()};
+$('seasonPic').onclick=()=>{seasonPicIx++;renderSky()};
+
+/* choose dialog */
+function choose(title,opts,cur,onPick){
+  $('chooseTitle').textContent=title;
+  $('chooseOpts').innerHTML=opts.map(([v,l])=>`<button data-v="${esc(v)}" aria-pressed="${v===cur}">${esc(l)}</button>`).join('');
+  $('chooseOpts').onclick=e=>{const b=e.target.closest('button');if(!b)return;onPick(b.dataset.v);$('chooseDlg').close();renderSky();blip();commit()};
+  $('chooseDlg').showModal();
+}
+$('chooseClose').onclick=()=>$('chooseDlg').close();
+$('seasonBtn').onclick=()=>choose('The season is…',Object.keys(SEASON_NAMES).map(k=>[k,SEASON_NAMES[k]]),state.season||seasonForMonth(new Date().getMonth()),v=>{state.season=v;seasonPicIx=K.ri(0,8)});
+$('weatherBtn').onclick=()=>choose('The weather is…',WEATHER.map(v=>[v,v]),state.weather,v=>state.weather=v);
+$('tempBtn').onclick=()=>choose('It feels…',TEMPS.map(v=>[v,v]),state.temp,v=>state.temp=v);
+
+/* ============ BASE TEN (3D rods) ============ */
+// colour pairs from the original rod graphics: [bottom cube, next cube] front colour and side shade
+const RODS={
+  y:[['#FFFF00','#CDCD00'],['#00B0F0','#008DC1']],
+  pi:[['#D12FBE','#A82699'],['#7030A0','#5A2781']],
+  o:[['#FFC000','#CD9A00'],['#00B050','#008D40']],
+  r:[['#EE0000','#BF0000'],['#002060','#001A4D']]
+};
+const ROD_ORDER=['y','pi','o','r','y','pi','o','r','y','pi'];
+const lighten=(hex,p)=>{const n=parseInt(hex.slice(1),16);const c=[n>>16,n>>8&255,n&255].map(v=>Math.round(v+(255-v)*p));return'#'+c.map(v=>v.toString(16).padStart(2,'0')).join('')};
+function rodSVG(scheme,filled,newIx){
+  const W=56,H=412,d=12,x0=1.5,w=40.5,top=13.5,h=(H-1.5-top)/10;let s='';
+  for(let j=0;j<10;j++){const c=10-j,y=top+j*h,on=c<=filled;const col=on?RODS[scheme][(c-1)%2]:['#FFFFFF','#CDCDCD'];
+    s+=`<g class="${c===newIx?'new':''}"><rect class="f" x="${x0}" y="${y}" width="${w}" height="${h}" fill="${col[0]}"/><path d="M${x0+w} ${y}l${d} ${-d}v${h}l${-d} ${d}z" fill="${col[1]}"/></g>`}
+  const tc=filled>=10?lighten(RODS[scheme][1][0],.2):'#FFFFFF';
+  s+=`<path d="M${x0} ${top}l${d} ${-d}h${w}l${-d} ${d}z" fill="${tc}"/>`;
+  return `<svg viewBox="0 0 ${W} ${H}" aria-hidden="true"><g stroke="#000" stroke-width="1.4" stroke-linejoin="round">${s}</g></svg>`;
+}
+function renderBT(added){
+  const n=state.mab,v=shown(n);
+  $('btBoard').innerHTML=ROD_ORDER.map((sc,k)=>{const f=Math.max(0,Math.min(10,v-k*10));const isNew=added&&v>k*10&&v<=k*10+10?v-k*10:0;return rodSVG(sc,f,isNew)}).join('');
+  setCount('btCount',n,added);
+}
+let picIx=store.get('mr.pic',K.ri(0,PICTURES.length-1));
+function setPic(){$('btPic').src=`../assets/morning/pictures/${PICTURES[picIx%PICTURES.length]}.webp`;$('btPic').alt=PICTURES[picIx%PICTURES.length].replace(/-/g,' ')}
+
+/* ============ TEN FRAMES ============ */
+function renderTF(added){
+  const n=state.frame,v=shown(n),b=block(n);let h='';
+  for(let f=0;f<10;f++){h+='<span class="frame">';for(let k=0;k<10;k++){const i=f*10+k+1;h+=`<i>${i<=v?`<b class="${added&&i===v?'pop':''}" style="background:${colourAt(1,b*100+i)}"></b>`:''}</i>`}h+='</span>'}
+  $('tfBoard').innerHTML=h;setCount('tfCount',n,added);
+}
+
+/* ============ TALLY ============ */
+function tallySVG(k,isNew){
+  // k strokes in this box (0-5); slightly uneven like hand drawn
+  const xs=[24,40,56,72],p=[];
+  for(let i=0;i<Math.min(k,4);i++){const x=xs[i],wob=(i%2?1.5:-1.2);p.push(`<path d="M${x+wob} 16 Q${x-wob*1.6} 50 ${x} 84" stroke-width="8.5"/>`)}
+  if(k>=5)p.push(`<path d="M10 66 Q50 50 90 30" stroke-width="7.5"/>`);
+  return `<svg viewBox="0 0 100 100" class="${isNew?'new':''}" aria-hidden="true">${p.join('')}</svg>`;
+}
+function renderTA(added){
+  const n=state.tally,v=shown(n);let h='';
+  for(let bx=0;bx<20;bx++){const k=Math.max(0,Math.min(5,v-bx*5));const isNew=added&&v>bx*5&&v<=bx*5+5;h+=`<i>${k?tallySVG(k,isNew):''}</i>`}
+  $('taBoard').innerHTML=h;setCount('taCount',n,added);
+}
+
+/* ============ ORDINALS ============ */
+function renderOR(added){
+  const n=state.ord,v=shown(n),b=block(n);let h='';
+  for(let i=1;i<=100;i++){const on=i<=v,c=on?colourAt(2,b*100+i):'';h+=`<i class="${on&&WHITE_TEXT.has(c)?'w':''}${added&&i===v?' pop':''}" style="${on?'background:'+c:''}">${ordinal(b*100+i)}</i>`}
+  $('orBoard').innerHTML=h;setCount('orCount',n,added);
+}
+
+function setCount(id,n,added){const el=$(id);el.innerHTML=`${n}<small>${n===1?'day':'days'} at school</small>`;if(added){el.classList.remove('pop');void el.offsetWidth;el.classList.add('pop')}}
+
+/* ---------- tapping ---------- */
+const RENDER={mab:renderBT,frame:renderTF,tally:renderTA,ord:renderOR};
+function addOne(key){
+  state[key]++;
+  if(key==='mab'){picIx=(picIx+K.ri(1,PICTURES.length-1))%PICTURES.length;store.set('mr.pic',picIx);setPic()}
+  RENDER[key](true);commit();
+  if(state[key]%100===0)celebrate(state[key]);else blip();
+}
+$('btBoard').onclick=()=>addOne('mab');
+$('tfBoard').onclick=()=>addOne('frame');
+$('taBoard').onclick=()=>addOne('tally');
+$('orBoard').onclick=()=>addOne('ord');
+
+function renderAll(){renderCal(false);setPic();renderBT();renderTF();renderTA();renderOR()}
+
+/* ============ FIX COUNT (teacher) ============ */
+let fixKey=null;
+document.querySelectorAll('[data-fix]').forEach(b=>b.onclick=()=>{fixKey=b.dataset.fix;$('fixTitle').textContent='Fix the '+NAMES[fixKey]+' count';$('fixNum').value=state[fixKey];$('fixDlg').showModal()});
+function setCountTo(keys,v){v=Math.max(0,Math.min(999,Math.floor(Number(v))||0));keys.forEach(k=>{state[k]=v;RENDER[k]()});$('fixNum').value=v;commit()}
+$('fixUndo').onclick=()=>setCountTo([fixKey],state[fixKey]-1);
+$('fixAdd').onclick=()=>setCountTo([fixKey],state[fixKey]+1);
+$('fixSet').onclick=()=>{setCountTo([fixKey],$('fixNum').value);$('fixDlg').close()};
+$('fixNum').onkeydown=e=>{if(e.key==='Enter')$('fixSet').click()};
+$('fixAll').onclick=()=>{setCountTo(['mab','frame','tally','ord'],$('fixNum').value);$('fixDlg').close()};
+// two taps instead of confirm(), which some browsers block
+function twoTap(btn,label,go){if(btn.dataset.armed){delete btn.dataset.armed;btn.textContent=label;go()}else{btn.dataset.armed=1;btn.textContent='Tap again to be sure';setTimeout(()=>{if(btn.dataset.armed){delete btn.dataset.armed;btn.textContent=label}},3000)}}
+$('fixReset').onclick=()=>twoTap($('fixReset'),'Start again at 0',()=>{setCountTo([fixKey],0);$('fixDlg').close()});
+$('fixClose').onclick=()=>$('fixDlg').close();
+
+/* ============ CELEBRATION ============ */
+let raf=0;
+function celebrate(n){
+  $('partyNum').textContent=n;$('partyText').textContent=n+' days of school!';
+  $('party').hidden=false;fanfare();
+  if(K.reduce)return;
+  const cv=$('confetti'),cx=cv.getContext('2d');cv.width=innerWidth;cv.height=innerHeight;
+  const P=Array.from({length:180},()=>({x:Math.random()*cv.width,y:-20-Math.random()*cv.height*.6,vx:-2+Math.random()*4,vy:2+Math.random()*4,r:Math.random()*6.28,vr:-.2+Math.random()*.4,s:8+Math.random()*10,c:K.pick(PAL)}));
+  const t0=performance.now();cancelAnimationFrame(raf);
+  (function f(t){cx.clearRect(0,0,cv.width,cv.height);P.forEach(p=>{p.x+=p.vx;p.y+=p.vy;p.vy+=.04;p.r+=p.vr;cx.save();cx.translate(p.x,p.y);cx.rotate(p.r);cx.fillStyle=p.c;cx.fillRect(-p.s/2,-p.s/4,p.s,p.s/2);cx.restore()});
+    if(t-t0<6000)raf=requestAnimationFrame(f);else cx.clearRect(0,0,cv.width,cv.height)})(t0);
+}
+$('party').onclick=()=>{$('party').hidden=true;cancelAnimationFrame(raf)};
+
+/* ============ MANAGE CLASSES ============ */
+async function renderManage(){
+  const remote=!!apiUrl();
+  $('manMode').textContent=remote?'Classes are shared through your Google sheet. Your teacher password is the one in the Apps Script.':'Classes are saved on this computer only. Connect Google below to use them on every computer.';
+  $('teacherRow').hidden=!remote;$('apiUrl').value=store.get('mr.api','');
+  if(SCRIPT_URL){$('apiUrl').disabled=true;$('apiUrl').value=SCRIPT_URL}
+  $('manList').innerHTML='<p class="hint">Loading…</p>';
+  try{const list=await S().list();$('manList').innerHTML=list.map(n=>`<div><span>${esc(n)}</span><button class="btn sm" data-del="${esc(n)}">Remove</button></div>`).join('')||'<p class="hint">No classes yet.</p>'}
+  catch(e){$('manList').innerHTML='';$('manErr').textContent='Could not reach the Google sheet.'}
+}
+$('manage').onclick=()=>{$('manErr').textContent='';$('manDlg').showModal();renderManage()};
+$('manClose').onclick=()=>{$('manDlg').close();showPick()};
+$('addCls').onclick=async()=>{
+  const name=$('newName').value.trim(),pass=$('newPw').value.trim();$('manErr').textContent='';
+  if(!name){$('manErr').textContent='Type a class name.';return}
+  try{await S().add($('tpw').value,name,pass);$('newName').value='';$('newPw').value='';renderManage()}
+  catch(e){$('manErr').textContent=e.server?e.message:'Could not reach the Google sheet.'}
+};
+$('manList').onclick=async e=>{
+  const b=e.target.closest('[data-del]');if(!b)return;const n=b.dataset.del;
+  if(!b.dataset.armed){b.dataset.armed=1;b.textContent='Tap again to remove';return}
+  try{await S().remove($('tpw').value,n);store.set('mr.cache.'+n,null);renderManage()}catch(err){$('manErr').textContent=err.server?err.message:'Could not reach the Google sheet.'}
+};
+$('saveApi').onclick=()=>{const v=$('apiUrl').value.trim();if(v&&!/^https:\/\/script\.google(usercontent)?\.com\//.test(v)){$('manErr').textContent='That does not look like an Apps Script link.';return}store.set('mr.api',v);$('manErr').textContent='';renderManage()};
+
+/* ---------- start ---------- */
+// keep the calendar honest if the page is left open overnight
+setInterval(()=>{if(cls&&!$('app').hidden)renderCal(false)},60000);
+const last=store.get('mr.last',null);
+if(last&&last.name){showPick();openClass(last.name,last.pass,true)}else showPick();
+})();
+</script>
+</body>
+</html>
