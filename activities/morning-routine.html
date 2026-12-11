@@ -68,9 +68,7 @@ main{flex:1;display:flex;flex-direction:column;max-width:1500px;width:100%;margi
 .month th.d{font:400 clamp(12px,1.35vw,20px)/1.2 Andika,sans-serif;border:2px solid var(--line);border-top:0;padding:6px 2px}
 .month td{border:2px solid var(--line);height:clamp(34px,6vh,66px);text-align:center;font:400 clamp(20px,2.6vw,40px)/1 Andika,sans-serif;position:relative}
 .month td svg.ring{position:absolute;inset:-4px -6px;width:calc(100% + 12px);height:calc(100% + 8px);pointer-events:none;overflow:visible}
-.ring ellipse{fill:none;stroke:#e3121b;stroke-width:4;stroke-dasharray:400;stroke-dashoffset:0}
-.ring.draw ellipse{animation:drawring .9s ease-out}
-@keyframes drawring{from{stroke-dashoffset:400}}
+.ring path{fill:none;stroke:#e3121b;stroke-width:4;stroke-linecap:round;stroke-linejoin:round}
 .month .board{height:100%}
 .today-hint{animation:breathe 1.6s ease-in-out infinite}
 @keyframes breathe{50%{opacity:.45}}
@@ -410,8 +408,9 @@ function renderCal(animate){
   if(state.cal){const [cy,cm,cd]=state.cal.split('-').map(Number);if(cy===y&&cm===m+1)ring=cd;wd=new Date(cy,cm-1,cd).getDay()}
   let h='';
   for(let r=0;r<6;r++){h+='<tr>';for(let c=0;c<7;c++){const d=r*7+c-first+1;const ok=d>=1&&d<=len;
-    h+=`<td>${ok?d:''}${ok&&d===ring?`<svg class="ring${animate?' draw':''}" viewBox="0 0 100 60" preserveAspectRatio="none"><ellipse cx="50" cy="30" rx="47" ry="26" pathLength="400" vector-effect="non-scaling-stroke"/></svg>`:''}</td>`}h+='</tr>'}
+    h+=`<td>${ok?d:''}${ok&&d===ring?`<svg class="ring" aria-hidden="true"><path/></svg>`:''}</td>`}h+='</tr>'}
   $('mBody').innerHTML=h;
+  placeRing(animate);
   $('weekRows').innerHTML=DAYS.map((d,i)=>{const l=i===wd?'Today is':i===wd-1?'Yesterday was':i===wd+1?'Tomorrow will be':'';
     return `<tr class="${i===wd?'today':''}"><td class="l">${l}</td><td>${d}</td></tr>`}).join('');
   const isToday=state.cal===todayISO();
@@ -419,6 +418,18 @@ function renderCal(animate){
   $('calHint').classList.toggle('today-hint',!isToday);
   renderSky();
 }
+/* the red ring: drawn to the cell's real size, a little more than once round, like a marker pen */
+function placeRing(animate){
+  const svg=$('mBody').querySelector('svg.ring');if(!svg)return;
+  const W=svg.clientWidth,H=svg.clientHeight;if(!W||!H)return;
+  svg.setAttribute('viewBox',`0 0 ${W} ${H}`);
+  const cx=W/2,cy=H/2,rx=W/2-4,ry=H/2-4,a0=Math.PI*.85,turn=Math.PI*2*1.1,n=60;let d='';
+  for(let i=0;i<=n;i++){const t=i/n,a=a0+turn*t,g=1+.05*(t-.5)+.015*Math.sin(t*9);   // grows slightly, so the ends don't meet exactly
+    d+=(i?'L':'M')+(cx+Math.cos(a)*rx*g).toFixed(1)+' '+(cy+Math.sin(a)*ry*g*.97).toFixed(1)}
+  const path=svg.querySelector('path');path.setAttribute('d',d);
+  if(animate&&!K.reduce&&path.animate){const L=path.getTotalLength();path.style.strokeDasharray=L;path.animate([{strokeDashoffset:L},{strokeDashoffset:0}],{duration:900,easing:'ease-out'})}
+}
+addEventListener('resize',()=>placeRing(false));
 function renderSky(){
   const s=state.season||seasonForMonth(new Date().getMonth());
   $('seasonBtn').textContent=SEASON_NAMES[s];
