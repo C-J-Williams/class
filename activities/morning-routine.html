@@ -94,6 +94,8 @@ main{flex:1;display:flex;flex-direction:column;max-width:1500px;width:100%;margi
 .picture{height:clamp(80px,18vh,210px);display:flex;justify-content:center}
 #btCount{font-size:clamp(60px,min(10vw,15vh),150px)}
 .picture img{height:100%;width:auto;max-width:100%;object-fit:contain}
+.side{display:flex;flex-direction:column;align-items:center;gap:clamp(6px,1.4vh,16px)}
+.side .picture{height:clamp(80px,22vh,230px)}
 
 /* ten frames, tally, ordinals: board + count side by side */
 .split{display:grid;grid-template-columns:minmax(0,1fr) minmax(160px,24%);gap:clamp(12px,2vw,30px);align-items:center;flex:1}
@@ -205,7 +207,7 @@ details.setup input{width:100%}
   <section class="panel" id="p-tf" role="tabpanel" hidden>
     <div class="split">
       <button class="board frames" id="tfBoard" aria-label="Ten frames. Tap to add a day."></button>
-      <div class="count" id="tfCount" aria-live="polite"></div>
+      <div class="side"><div class="picture"><img id="tfPic" alt=""></div><div class="count" id="tfCount" aria-live="polite"></div></div>
     </div>
     <button class="btn sm fixbtn" data-fix="frame">✎ Fix count</button>
   </section>
@@ -214,7 +216,7 @@ details.setup input{width:100%}
   <section class="panel" id="p-ta" role="tabpanel" hidden>
     <div class="split">
       <button class="board tally" id="taBoard" aria-label="Tally marks. Tap to add a day."></button>
-      <div class="count" id="taCount" aria-live="polite"></div>
+      <div class="side"><div class="picture"><img id="taPic" alt=""></div><div class="count" id="taCount" aria-live="polite"></div></div>
     </div>
     <button class="btn sm fixbtn" data-fix="tally">✎ Fix count</button>
   </section>
@@ -223,7 +225,7 @@ details.setup input{width:100%}
   <section class="panel" id="p-or" role="tabpanel" hidden>
     <div class="split">
       <button class="board ords" id="orBoard" aria-label="Ordinal numbers. Tap to colour the next day."></button>
-      <div class="count" id="orCount" aria-live="polite"></div>
+      <div class="side"><div class="picture"><img id="orPic" alt=""></div><div class="count" id="orCount" aria-live="polite"></div></div>
     </div>
     <button class="btn sm fixbtn" data-fix="ord">✎ Fix count</button>
   </section>
@@ -289,7 +291,7 @@ const block=n=>n<=0?0:Math.floor((n-1)/100);     // which hundred we are in
 function hash(a){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)}
 const colourAt=(kind,i)=>PAL[hash(state.seed*7919+kind*100003+i)%6];
 const ordinal=n=>{const s=n%100;return n+(s>=11&&s<=13?'th':['th','st','nd','rd'][n%10]||'th')};
-function newData(){return{v:1,seed:K.ri(1,1e9),mab:0,frame:0,tally:0,ord:0,cal:null,season:null,weather:null,temp:null,updated:0}}
+function newData(){return{v:1,seed:K.ri(1,1e9),mab:0,frame:0,tally:0,ord:0,cal:null,season:null,seasonFor:null,weather:null,temp:null,updated:0}}
 
 /* ---------- sound ---------- */
 let muted=store.get('mr.muted',false),ac=null;
@@ -403,7 +405,8 @@ function showTab(t){
 $('tabs').onclick=e=>{const b=e.target.closest('[role=tab]');if(b)showTab(b.dataset.t)};
 
 /* ============ CALENDAR ============ */
-let seasonPicIx=0;
+const dayNo=()=>{const d=new Date();return Math.round(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/864e5)};
+let seasonPicIx=dayNo();   // a different picture each day; tapping shows the next one
 function renderCal(animate){
   const now=new Date(),y=now.getFullYear(),m=now.getMonth();
   $('mName').textContent=now.toLocaleString('en-AU',{month:'long'});
@@ -436,7 +439,9 @@ function placeRing(animate){
 }
 addEventListener('resize',()=>placeRing(false));
 function renderSky(){
-  const s=state.season||seasonForMonth(new Date().getMonth());
+  const auto=seasonForMonth(new Date().getMonth());
+  if(state.season&&state.seasonFor!==auto){state.season=null;state.seasonFor=null}   // a chosen season lasts until the real season changes
+  const s=state.season||auto;
   $('seasonBtn').textContent=SEASON_NAMES[s];
   const w=$('weatherBtn'),t=$('tempBtn');
   w.textContent=state.weather||'Tap to choose';w.classList.toggle('unset',!state.weather);
@@ -455,7 +460,7 @@ function choose(title,opts,cur,onPick){
   $('chooseDlg').showModal();
 }
 $('chooseClose').onclick=()=>$('chooseDlg').close();
-$('seasonBtn').onclick=()=>choose('The season is…',Object.keys(SEASON_NAMES).map(k=>[k,SEASON_NAMES[k]]),state.season||seasonForMonth(new Date().getMonth()),v=>{state.season=v;seasonPicIx=K.ri(0,8)});
+$('seasonBtn').onclick=()=>choose('The season is…',Object.keys(SEASON_NAMES).map(k=>[k,SEASON_NAMES[k]]),state.season||seasonForMonth(new Date().getMonth()),v=>{const auto=seasonForMonth(new Date().getMonth());state.season=v===auto?null:v;state.seasonFor=state.season?auto:null;seasonPicIx=K.ri(0,8)});
 $('weatherBtn').onclick=()=>choose('The weather is…',WEATHER.map(v=>[v,v]),state.weather,v=>state.weather=v);
 $('tempBtn').onclick=()=>choose('It feels…',TEMPS.map(v=>[v,v]),state.temp,v=>state.temp=v);
 
@@ -482,8 +487,12 @@ function renderBT(added){
   $('btBoard').innerHTML=ROD_ORDER.map((sc,k)=>{const f=Math.max(0,Math.min(10,v-k*10));const isNew=added&&v>k*10&&v<=k*10+10?v-k*10:0;return rodSVG(sc,f,isNew)}).join('');
   setCount('btCount',n,added);
 }
-let picIx=store.get('mr.pic',K.ri(0,PICTURES.length-1));
-function setPic(){$('btPic').src=`../assets/morning/pictures/${PICTURES[picIx%PICTURES.length]}.webp`;$('btPic').alt=PICTURES[picIx%PICTURES.length].replace(/-/g,' ')}
+// each counting tab shows its own picture, which changes when a day is added
+const PIC_EL={mab:'btPic',frame:'tfPic',tally:'taPic',ord:'orPic'};
+const picKey=k=>k==='mab'?'mr.pic':'mr.pic.'+k;
+const picIx={};for(const k in PIC_EL)picIx[k]=store.get(picKey(k),K.ri(0,PICTURES.length-1));
+function setPic(k){if(!k){for(const j in PIC_EL)setPic(j);return}const n=PICTURES[picIx[k]%PICTURES.length],el=$(PIC_EL[k]);el.src=`../assets/morning/pictures/${n}.webp`;el.alt=n.replace(/-/g,' ')}
+function nextPic(k){picIx[k]=(picIx[k]+K.ri(1,PICTURES.length-1))%PICTURES.length;store.set(picKey(k),picIx[k]);setPic(k)}
 
 /* ============ TEN FRAMES ============ */
 function renderTF(added){
@@ -519,7 +528,7 @@ function setCount(id,n,added){const el=$(id);el.innerHTML=`${n}<small>${n===1?'d
 const RENDER={mab:renderBT,frame:renderTF,tally:renderTA,ord:renderOR};
 function addOne(key){
   state[key]++;
-  if(key==='mab'){picIx=(picIx+K.ri(1,PICTURES.length-1))%PICTURES.length;store.set('mr.pic',picIx);setPic()}
+  nextPic(key);
   RENDER[key](true);commit();
   if(state[key]%100===0)celebrate(state[key]);else blip();
 }
