@@ -416,7 +416,7 @@ function renderCal(animate){
     h+=`<td>${ok?d:''}${ok&&d===ring?`<svg class="ring" aria-hidden="true"><path/></svg>`:''}</td>`}h+='</tr>'}
   $('mBody').innerHTML=h;
   placeRing(animate);
-  $('weekRows').innerHTML=DAYS.map((d,i)=>{const l=i===wd?'Today is':i===wd-1?'Yesterday was':i===wd+1?'Tomorrow will be':'';
+  $('weekRows').innerHTML=DAYS.map((d,i)=>{const l=wd<0?'':i===wd?'Today is':i===(wd+6)%7?'Yesterday was':i===(wd+1)%7?'Tomorrow will be':'';
     return `<tr class="${i===wd?'today':''}"><td class="l">${l}</td><td>${d}</td></tr>`}).join('');
   const isToday=state.cal===todayISO();
   $('calHint').textContent=isToday?'Today is circled. Well done!':'Tap the calendar to find today';
