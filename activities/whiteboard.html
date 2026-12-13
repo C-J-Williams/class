@@ -18,16 +18,16 @@ button,select{font:inherit;color:inherit}
 button{cursor:pointer}
 :focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 
-.bar{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;padding:6px 10px;border-bottom:3px solid var(--edge)}
+.bar{display:flex;flex-wrap:wrap;align-items:center;gap:6px 6px;padding:6px 8px;border-bottom:3px solid var(--edge)}
 .home{display:inline-flex;align-items:center;gap:4px;font-weight:800;color:inherit;text-decoration:none;padding:4px 12px;border-radius:999px;border:3px solid currentColor;min-height:44px;white-space:nowrap}
-.grp{display:flex;align-items:center;gap:4px;padding:3px;border-radius:14px;background:var(--soft)}
-.tb{display:inline-flex;align-items:center;justify-content:center;gap:5px;min-width:46px;min-height:46px;padding:4px 10px;border:2px solid transparent;border-radius:11px;background:transparent;font-weight:800;font-size:15px;white-space:nowrap}
+.grp{display:flex;align-items:center;gap:3px;padding:3px;border-radius:14px;background:var(--soft)}
+.tb{display:inline-flex;align-items:center;justify-content:center;gap:5px;min-width:42px;min-height:46px;padding:4px 8px;border:2px solid transparent;border-radius:11px;background:transparent;font-weight:800;font-size:15px;white-space:nowrap}
 .tb svg{width:24px;height:24px;flex:none}
 .tb[aria-pressed=true]{background:#fff;border-color:var(--edge);box-shadow:0 3px 0 rgba(0,0,0,.18)}
 .tb:disabled{opacity:.35;cursor:default}
-.sw{width:34px;height:34px;min-width:0;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 2px var(--softedge);padding:0}
+.sw{width:31px;height:31px;min-width:0;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 2px var(--softedge);padding:0}
 .sw[aria-pressed=true]{box-shadow:0 0 0 3px var(--edge);transform:scale(1.08)}
-.sz{min-width:40px;padding:4px}
+.sz{min-width:38px;padding:4px}
 .sz i{display:block;border-radius:50%;background:currentColor}
 .sp{flex:1}
 .pg{font-weight:800;padding:0 4px;white-space:nowrap}
@@ -92,9 +92,12 @@ label.chk input{width:22px;height:22px}
     <span class="pg" id="pgNo" aria-live="polite">1 / 1</span>
     <button class="tb" id="next" title="Next page" aria-label="Next page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></button>
     <button class="tb" id="addPage" title="New page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg><span class="lbl">Page</span></button>
+    <button class="tb" id="delPage" title="Delete this page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h8l4 4v14H6z"/><path d="M9.5 11.5l5 5M14.5 11.5l-5 5"/></svg><span class="lbl">Delete page</span></button>
   </div>
 
   <div class="grp">
+    <button class="tb" id="open" title="Open a saved picture to draw on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 6h6l2 2h10v11H3z"/><path d="M12 17v-6M9 13l3-3 3 3" stroke-linecap="round"/></svg><span class="lbl">Open</span></button>
+    <input type="file" id="file" accept="image/*" hidden>
     <button class="tb" id="save" title="Save this page as a picture"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5"/><path d="M4 17v3h16v-3"/></svg><span class="lbl">Save</span></button>
     <button class="tb" id="full" title="Full screen" aria-label="Full screen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
   </div>
@@ -107,6 +110,12 @@ label.chk input{width:22px;height:22px}
 </div>
 
 <div class="toast" id="toast" role="status"></div>
+
+<dialog id="delDlg" aria-labelledby="delTitle" style="width:min(440px,94vw)">
+  <h2 id="delTitle">Delete this page?</h2>
+  <p id="delMsg" style="margin:0"></p>
+  <div class="row"><button class="btn" id="delNo" style="background:#efe7d8;color:#1c1a17;box-shadow:0 4px 0 #c9bca5">Keep it</button><button class="btn" id="delYes" style="background:#e3121b;color:#fff;box-shadow:0 4px 0 #8f0b10">Delete page</button></div>
+</dialog>
 
 <dialog id="paperDlg" aria-labelledby="paperTitle">
   <h2 id="paperTitle">Background</h2>
@@ -128,12 +137,12 @@ const store={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.
 /* ---------- options ---------- */
 const COLOURS=[['#1a1a1a','Black'],['#ffffff','White'],['#e3121b','Red'],['#1e5bff','Blue'],['#14a83c','Green'],['#ff8a00','Orange'],['#8e3bd6','Purple'],['#ffd400','Yellow']];
 const WIDTHS={pen:[3,6,12],hl:[16,28,44],er:[22,44,90]};
-const PAPERS=[['blank','Blank'],['hand','Handwriting'],['lined','Lined'],['squares','Squares'],['graph','Graph'],['dots','Dots'],['iso','Triangle dots']];
-const GAPS=[['s','Small',24],['m','Medium',34],['l','Large',48]];
+const PAPERS=[['blank','Blank'],['hand','Handwriting (red dotted)'],['handb','Handwriting (all blue)'],['lined','Lined'],['squares','Squares'],['graph','Graph'],['dots','Dots'],['iso','Triangle dots']];
+const GAPS=[['s','Small',24],['m','Medium',34],['l','Large',48],['xl','Extra large',66]];
 const THEMES={white:{name:'White',bg:'#ffffff',dark:false},cream:{name:'Cream',bg:'#fdf6e3',dark:false},black:{name:'Black',bg:'#1f2523',dark:true},green:{name:'Green',bg:'#26472f',dark:true}};
 
 /* ---------- state ---------- */
-const newPage=from=>({paper:from?from.paper:'blank',gap:from?from.gap:'m',theme:from?from.theme:'white',items:[]});
+const newPage=from=>({paper:from&&!from.img?from.paper:'blank',gap:from?from.gap:'m',theme:from?from.theme:'white',items:[]});
 let book=store.get('whiteboard',null);
 if(!book||!Array.isArray(book.pages)||!book.pages.length)book={cur:0,pages:[newPage()]};
 book.cur=Math.min(Math.max(0,book.cur|0),book.pages.length-1);
@@ -163,9 +172,9 @@ function drawPaper(x,w,h,pg){
   const hl=(y,col,lw,dash)=>{x.beginPath();x.setLineDash(dash||[]);x.strokeStyle=col;x.lineWidth=lw;x.moveTo(0,Math.round(y)+.5);x.lineTo(w,Math.round(y)+.5);x.stroke()};
   const vl=(X,col,lw)=>{x.beginPath();x.setLineDash([]);x.strokeStyle=col;x.lineWidth=lw;x.moveTo(Math.round(X)+.5,0);x.lineTo(Math.round(X)+.5,h);x.stroke()};
   switch(pg.paper){
-    case 'hand':{ // dotted thirds: top line, dashed middle line, base line, light tail line, then a gap
-      const set=u*4.2;
-      for(let y=u*.9;y+u*3<h;y+=set){hl(y,line,1.5);hl(y+u,line,1.5,[u*.22,u*.18]);hl(y+u*2,strong,2.5);hl(y+u*3,faint,1.5,[u*.22,u*.18])}
+    case 'hand':case 'handb':{ // like a handwriting worksheet: dotted line, two solid lines to write between, dotted line... evenly spaced
+      const g=u*1.15,dotted=pg.paper==='hand'?(th.dark?'rgba(255,150,150,.8)':'#e06a6a'):line,solid=th.dark?'rgba(140,190,255,.85)':'#3f6fd8';
+      let i=0;for(let y=g*.75;y<h;y+=g,i++){if(i%3===0)hl(y,dotted,1.6,[Math.max(4,g*.12),Math.max(3,g*.09)]);else hl(y,solid,2)}
       break}
     case 'lined':{const g=u*1.2;for(let y=g*1.6;y<h;y+=g)hl(y,line,1.5);vl(Math.min(w*.08,90),red,2);break}
     case 'squares':{const g=u*1.3;for(let X=g;X<w;X+=g)vl(X,line,1.2);for(let y=g;y<h;y+=g)hl(y,line,1.2);break}
@@ -173,8 +182,12 @@ function drawPaper(x,w,h,pg){
     case 'dots':{const g=u*1.3,r=Math.max(1.8,u/14);x.fillStyle=th.dark?'rgba(255,255,255,.55)':'#7c9cc9';for(let y=g;y<h;y+=g)for(let X=g;X<w;X+=g){x.beginPath();x.arc(X,y,r,0,7);x.fill()}break}
     case 'iso':{const g=u*1.4,rh=g*Math.sqrt(3)/2,r=Math.max(1.8,u/14);x.fillStyle=th.dark?'rgba(255,255,255,.55)':'#7c9cc9';let k=0;for(let y=rh/2;y<h;y+=rh,k++)for(let X=(k%2?g/2:0)+g/2;X<w;X+=g){x.beginPath();x.arc(X,y,r,0,7);x.fill()}break}
   }
+  const im=pg.img&&picture(pg.img);
+  if(im&&im.complete&&im.naturalWidth){const k=Math.min(w/im.naturalWidth,h/im.naturalHeight),iw=im.naturalWidth*k,ih=im.naturalHeight*k;x.drawImage(im,(w-iw)/2,(h-ih)/2,iw,ih)}
   x.restore();
 }
+const pics=new Map();
+function picture(src){let im=pics.get(src);if(!im){im=new Image();im.onload=()=>{if(page().img===src)drawPaper(xBg,W,H,page())};im.src=src;pics.set(src,im)}return im}
 
 /* ---------- strokes ---------- */
 // a stroke: {t:'pen'|'hl'|'er', c:colour, w:width, p:[x,y,pressure, x,y,pressure, ...]}   a clear: {t:'clear'}
@@ -283,6 +296,39 @@ $('save').onclick=()=>{
 function go(i){book.cur=Math.min(Math.max(0,i),book.pages.length-1);redo=[];active.clear();drawPaper(xBg,W,H,page());redrawInk();paint();changed()}
 $('prev').onclick=()=>go(book.cur-1);
 $('next').onclick=()=>go(book.cur+1);
+$('delPage').onclick=()=>{
+  const one=book.pages.length===1;
+  $('delTitle').textContent=one?'Clear this board?':'Delete page '+(book.cur+1)+'?';
+  $('delMsg').textContent=one?'This is the only page, so it will be emptied and set back to a blank page. This can\'t be undone.':'The page and everything drawn on it will be removed. This can\'t be undone.';
+  $('delYes').textContent=one?'Clear board':'Delete page';
+  $('delDlg').showModal();
+};
+$('delNo').onclick=()=>$('delDlg').close();
+$('delYes').onclick=()=>{
+  $('delDlg').close();
+  if(book.pages.length===1){book.pages=[newPage()];book.pages[0].paper='blank';go(0);toast('The board is empty again.');return}
+  const n=book.cur+1;book.pages.splice(book.cur,1);go(Math.min(book.cur,book.pages.length-1));toast('Page '+n+' deleted.');
+};
+
+/* open a saved picture onto a page to draw over it */
+$('open').onclick=()=>$('file').click();
+$('file').onchange=()=>{
+  const f=$('file').files[0];$('file').value='';if(!f)return;
+  const url=URL.createObjectURL(f),im=new Image();
+  im.onload=()=>{
+    // shrink big photos so the board can still be kept on this computer
+    const k=Math.min(1,2400/Math.max(im.naturalWidth,im.naturalHeight)),c=document.createElement('canvas');
+    c.width=Math.round(im.naturalWidth*k);c.height=Math.round(im.naturalHeight*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(url);
+    let src=c.toDataURL('image/png');if(src.length>1.5e6)src=c.toDataURL('image/jpeg',.88);
+    const pg=page(),empty=!visibleItems(pg).length&&!pg.img;
+    if(!empty){book.pages.splice(book.cur+1,0,newPage(pg));book.cur++}
+    Object.assign(page(),{img:src,items:[],paper:'blank'});
+    go(book.cur);toast(empty?'Picture opened. Draw on top of it.':'Picture opened on a new page ('+(book.cur+1)+').');
+  };
+  im.onerror=()=>{URL.revokeObjectURL(url);toast('That file could not be opened as a picture.')};
+  im.src=url;
+};
+
 $('addPage').onclick=()=>{book.pages.splice(book.cur+1,0,newPage(page()));go(book.cur+1);toast('New page '+(book.cur+1))};
 
 /* ---------- toolbar ---------- */
@@ -305,7 +351,7 @@ function updateBar(){
 function paperDlg(){
   const pg=page();
   $('papers').innerHTML=PAPERS.map(([k,n])=>`<button data-p="${k}" aria-pressed="${pg.paper===k}"><canvas width="240" height="180"></canvas>${n}</button>`).join('');
-  $('papers').querySelectorAll('button').forEach(b=>{const c=b.querySelector('canvas'),x=c.getContext('2d');x.scale(240/480,180/360);drawPaper(x,480,360,Object.assign({},pg,{paper:b.dataset.p}))});
+  $('papers').querySelectorAll('button').forEach(b=>{const c=b.querySelector('canvas'),x=c.getContext('2d');x.scale(240/480,180/360);drawPaper(x,480,360,Object.assign({},pg,{paper:b.dataset.p,img:null}))});
   $('gaps').innerHTML=GAPS.map(([k,n])=>`<button data-g="${k}" aria-pressed="${pg.gap===k}">${n}</button>`).join('');
   $('themes').innerHTML=Object.entries(THEMES).map(([k,t])=>`<button data-t="${k}" aria-pressed="${pg.theme===k}"><span class="chip" style="background:${t.bg}"></span>${t.name}</button>`).join('');
   $('palm').checked=ui.palm;
