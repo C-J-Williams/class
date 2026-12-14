@@ -194,7 +194,7 @@ const store={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.
 const COLOURS=[['#1a1a1a','Black'],['#ffffff','White'],['#e3121b','Red'],['#1e5bff','Blue'],['#14a83c','Green'],['#ff8a00','Orange'],['#8e3bd6','Purple'],['#ffd400','Yellow']];
 const WIDTHS={pen:[3,6,12],hl:[16,28,44],er:[22,44,90]};
 const TOOLS=['pen','hl','sh','tx','er','mv'];
-const PAPERS=[['blank','Blank'],['hand','Handwriting (red dotted)'],['handb','Handwriting (all blue)'],['lined','Lined'],['squares','Squares'],['graph','Graph'],['dots','Dots'],['iso','Triangle dots']];
+const PAPERS=[['blank','Blank'],['hand','Handwriting (red dotted)'],['handb','Handwriting (all blue)'],['handc','Sky, grass and ground'],['lined','Lined'],['squares','Squares'],['graph','Graph'],['dots','Dots'],['iso','Triangle dots']];
 const GAPS=[['s','Small',24],['m','Medium',34],['l','Large',48],['xl','Extra large',66]];
 const THEMES={white:{name:'White',bg:'#ffffff',dark:false},cream:{name:'Cream',bg:'#fdf6e3',dark:false},black:{name:'Black',bg:'#1f2523',dark:true},green:{name:'Green',bg:'#26472f',dark:true}};
 
@@ -230,6 +230,15 @@ function drawPaper(x,w,h,pg){
   const hl=(y,col,lw,dash)=>{x.beginPath();x.setLineDash(dash||[]);x.strokeStyle=col;x.lineWidth=lw;x.moveTo(0,Math.round(y)+.5);x.lineTo(w,Math.round(y)+.5);x.stroke()};
   const vl=(X,col,lw)=>{x.beginPath();x.setLineDash([]);x.strokeStyle=col;x.lineWidth=lw;x.moveTo(Math.round(X)+.5,0);x.lineTo(Math.round(X)+.5,h);x.stroke()};
   switch(pg.paper){
+    case 'handc':{ // sky, grass and ground: dotted top, two solid writing lines, dotted bottom, then a white gap
+      const g=u*1.15,set=g*3.8,dash=[Math.max(4,g*.12),Math.max(3,g*.09)];
+      const band=th.dark?['rgba(120,200,255,.22)','rgba(120,220,120,.2)','rgba(210,170,110,.24)']:['#dbf0fc','#d7ebd5','#e3dac4'];
+      const top=th.dark?'rgba(140,210,255,.9)':'#2f9ad6',mid=th.dark?'rgba(255,255,255,.85)':'#2b2b2b',bot=th.dark?'rgba(230,190,130,.9)':'#7a5a2e';
+      for(let y=g*.6;y+g*3<h;y+=set){
+        for(let b=0;b<3;b++){x.fillStyle=band[b];x.fillRect(0,Math.round(y+b*g),w,Math.round(g))}
+        hl(y,top,1.6,dash);hl(y+g,mid,2);hl(y+g*2,mid,2);hl(y+g*3,bot,1.6,dash);
+      }
+      break}
     case 'hand':case 'handb':{ // like a handwriting worksheet: dotted line, two solid lines to write between, dotted line... evenly spaced
       const g=u*1.15,dotted=pg.paper==='hand'?(th.dark?'rgba(255,150,150,.8)':'#e06a6a'):line,solid=th.dark?'rgba(140,190,255,.85)':'#3f6fd8';
       let i=0;for(let y=g*.75;y<h;y+=g,i++){if(i%3===0)hl(y,dotted,1.6,[Math.max(4,g*.12),Math.max(3,g*.09)]);else hl(y,solid,2)}
@@ -652,7 +661,7 @@ function openEditor(orig,x,y){
   else{const fs=TXT_SIZES[ui.size];ed={orig:null,left:x-fs*.1,top:y-fs*.62,sc:1,r:0,fs,c:ui.colour};ta.value=''}
   sel=new Set();placeSelBtn();
   const box=$('txtBox');box.hidden=false;box.style.left=Math.max(0,Math.min(W-60,ed.left))+'px';box.style.top=Math.max(0,Math.min(H-60,ed.top))+'px';
-  styleEditor();redrawInk();paint();setTimeout(()=>{ta.focus();ta.setSelectionRange(ta.value.length,ta.value.length)},0);
+  styleEditor();redrawInk();paint();ta.focus();ta.setSelectionRange(ta.value.length,ta.value.length);setTimeout(()=>{if(ed&&document.activeElement!==ta)ta.focus()},0);
 }
 function closeEditor(save){
   if(!ed)return;const e=ed,v=ta.value.replace(/\s+$/,'');ed=null;$('txtBox').hidden=true;ta.blur();
