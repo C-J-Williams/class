@@ -288,13 +288,13 @@ function textSize(v,fs){mctx.font=`400 ${fs}px ${FONT}`;const lines=String(v).sp
 /* ---------- maths stamps ---------- */
 const STAMPS=[
   ['Ten frames',[['tf','Ten frame'],['tf2','Double ten frame']]],
-  ['Number lines',[['nl10','0 to 10'],['nl20','0 to 20'],['nlb','Blank']]],
+  ['Number lines',[['nl10','0 to 10'],['nl20','0 to 20'],['nlpm','−10 to 10'],['nlb','Blank']]],
   ['Dice and counters',[['dice','Dice'],['ctr:#e3121b','Red counter'],['ctr:#ffd400','Yellow counter'],['ctr:#1e5bff','Blue counter'],['ctr:#14a83c','Green counter']]],
   ['Base ten blocks',[['mab1','One'],['mab10','Ten'],['mab100','Hundred']]],
   ['Clock',[['clock','Clock']]],
   ['Fraction bars',[[1,'Whole'],[2,'Halves'],[3,'Thirds'],[4,'Quarters'],[5,'Fifths'],[6,'Sixths'],[8,'Eighths'],[10,'Tenths']].map(([n,l])=>['frac:'+n,l])]
 ];
-const KINDS=['tf','tf2','nl10','nl20','nlb','dice','ctr','mab1','mab10','mab100','clock','frac'];
+const KINDS=['tf','tf2','nl10','nl20','nlpm','nlb','dice','ctr','mab1','mab10','mab100','clock','frac'];
 const FRAC_COL={1:'#f4a3a3',2:'#f9c58b',3:'#f7e08a',4:'#b9e29a',5:'#9fe0d0',6:'#a9c8f5',8:'#c9b3f2',10:'#f5b3d9'};
 function makeStamp(code){
   const [k,arg]=code.split(':'),o={t:'st',k,x:0,y:0,sc:1,r:0};
@@ -302,7 +302,7 @@ function makeStamp(code){
   return o;
 }
 function stampSize(o){
-  switch(o.k){case 'tf':return[300,120];case 'tf2':return[300,260];case 'nl10':return[680,86];case 'nl20':return[1000,86];case 'nlb':return[680,60];
+  switch(o.k){case 'tf':return[300,120];case 'tf2':return[300,260];case 'nl10':return[680,86];case 'nl20':return[1000,86];case 'nlpm':return[1040,86];case 'nlb':return[680,60];
     case 'dice':return[96,96];case 'ctr':return[56,56];case 'mab1':return[30,30];case 'mab10':return[30,300];case 'mab100':return[300,300];case 'clock':return[280,280];case 'frac':return[600,64]}
   return[60,60];
 }
@@ -316,12 +316,12 @@ function drawStamp(x,o,w,h,onDark){
   switch(o.k){
     case 'tf':grid(L,T,5,2,60);break;
     case 'tf2':grid(L,T,5,2,60);grid(L,T+140,5,2,60);break;
-    case 'nl10':case 'nl20':case 'nlb':{
-      const n=o.k==='nl20'?20:10,col=onDark?'#fff':ink,pad=30,y=o.k==='nlb'?0:T+30,step=(w-pad*2)/n;
+    case 'nl10':case 'nl20':case 'nlpm':case 'nlb':{
+      const n=o.k==='nl20'||o.k==='nlpm'?20:10,first=o.k==='nlpm'?-10:0,col=onDark?'#fff':ink,pad=30,y=o.k==='nlb'?0:T+30,step=(w-pad*2)/n;
       x.strokeStyle=col;x.fillStyle=col;x.lineWidth=3;x.beginPath();x.moveTo(L+6,y);x.lineTo(-L-6,y);x.stroke();
       for(const s of [-1,1]){x.beginPath();x.moveTo(s*(w/2-4),y);x.lineTo(s*(w/2-18),y-9);x.lineTo(s*(w/2-18),y+9);x.closePath();x.fill()}
       x.font=`400 24px ${FONT}`;x.textAlign='center';x.textBaseline='top';
-      for(let i=0;i<=n;i++){const X=L+pad+i*step,big=o.k==='nl20'&&i%5===0||o.k!=='nl20';x.lineWidth=big?3:2;x.beginPath();x.moveTo(X,y-(big?13:9));x.lineTo(X,y+(big?13:9));x.stroke();if(o.k!=='nlb')x.fillText(String(i),X,y+18)}
+      for(let i=0;i<=n;i++){const v=first+i,X=L+pad+i*step,big=o.k==='nl20'?i%5===0:o.k==='nlpm'?v%5===0:true;x.lineWidth=v===0&&first<0?5:big?3:2;x.beginPath();x.moveTo(X,y-(big?13:9));x.lineTo(X,y+(big?13:9));x.stroke();if(o.k!=='nlb')x.fillText(v<0?'−'+(-v):String(v),X,y+18)}
       break}
     case 'dice':{
       rr(x,L+2,T+2,w-4,h-4,16);x.fillStyle='#fff';x.fill();x.strokeStyle=ink;x.lineWidth=3;x.stroke();
