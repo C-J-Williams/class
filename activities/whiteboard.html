@@ -18,10 +18,10 @@ button,select{font:inherit;color:inherit}
 button{cursor:pointer}
 :focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 
-.bar{display:flex;flex-wrap:wrap;align-items:center;gap:6px 6px;padding:6px 8px;border-bottom:3px solid var(--edge)}
+.bar{display:flex;flex-wrap:wrap;align-items:center;gap:6px 4px;padding:6px 6px;border-bottom:3px solid var(--edge)}
 .home{display:inline-flex;align-items:center;gap:4px;font-weight:800;color:inherit;text-decoration:none;padding:4px 12px;border-radius:999px;border:3px solid currentColor;min-height:44px;white-space:nowrap}
 .grp{display:flex;align-items:center;gap:3px;padding:3px;border-radius:14px;background:var(--soft)}
-.tb{display:inline-flex;align-items:center;justify-content:center;gap:5px;min-width:42px;min-height:46px;padding:4px 8px;border:2px solid transparent;border-radius:11px;background:transparent;font-weight:800;font-size:15px;white-space:nowrap}
+.tb{display:inline-flex;align-items:center;justify-content:center;gap:5px;min-width:40px;min-height:46px;padding:4px 7px;border:2px solid transparent;border-radius:11px;background:transparent;font-weight:800;font-size:15px;white-space:nowrap}
 .tb svg{width:24px;height:24px;flex:none}
 .tb[aria-pressed=true]{background:#fff;border-color:var(--edge);box-shadow:0 3px 0 rgba(0,0,0,.18)}
 .tb:disabled{opacity:.35;cursor:default}
@@ -94,6 +94,7 @@ label.chk input{width:22px;height:22px}
     <button class="tb" data-tool="hl" aria-pressed="false" title="Highlighter"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M7 14l7-10 5 3.5-7 10z"/><path d="M7 14l-1 5 4-1.5"/><path d="M3 22h10" stroke-width="3" stroke="#f5c400"/></svg><span class="lbl">Highlighter</span></button>
     <button class="tb" data-tool="sh" aria-pressed="false" title="Shapes: draw a rough line, circle, square or triangle and it is made neat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="8" r="4.6"/><rect x="13" y="13" width="8" height="8" rx="1"/><path d="M3 21l7-7"/></svg><span class="lbl">Shapes</span></button>
     <button class="tb" data-tool="tx" aria-pressed="false" title="Text: tap and type"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 7V4h14v3M12 4v16M9 20h6"/></svg><span class="lbl">Text</span></button>
+    <button class="tb" data-tool="fl" aria-pressed="false" title="Fill: tap inside a shape to colour it in"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M11 3L3 11l7 7 8-8z"/><path d="M7.5 6.5L5 4"/><path d="M3 11h15"/><path d="M20 14c0 0 2 2.6 2 4a2 2 0 01-4 0c0-1.4 2-4 2-4z" fill="currentColor"/></svg><span class="lbl">Fill</span></button>
     <button class="tb" data-tool="er" aria-pressed="false" title="Eraser"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 15l9-9 7 7-7 7H7z"/><path d="M8 10l7 7"/><path d="M12 20h9"/></svg><span class="lbl">Eraser</span></button>
     <button class="tb" data-tool="mv" aria-pressed="false" title="Move: press on writing and drag it, or draw a loop around things to move them together"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18M3 12h18M12 3l-3 3M12 3l3 3M12 21l-3-3M12 21l3-3M3 12l3-3M3 12l3 3M21 12l-3-3M21 12l-3 3"/></svg><span class="lbl">Move</span></button>
   </div>
@@ -193,7 +194,7 @@ const store={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.
 /* ---------- options ---------- */
 const COLOURS=[['#1a1a1a','Black'],['#ffffff','White'],['#e3121b','Red'],['#1e5bff','Blue'],['#14a83c','Green'],['#ff8a00','Orange'],['#8e3bd6','Purple'],['#ffd400','Yellow']];
 const WIDTHS={pen:[3,6,12],hl:[16,28,44],er:[22,44,90]};
-const TOOLS=['pen','hl','sh','tx','er','mv'];
+const TOOLS=['pen','hl','sh','tx','fl','er','mv'];
 const PAPERS=[['blank','Blank'],['hand','Handwriting (red dotted)'],['handb','Handwriting (all blue)'],['handc','Sky, grass and ground'],['lined','Lined'],['squares','Squares'],['graph','Graph'],['dots','Dots'],['iso','Triangle dots']];
 const GAPS=[['s','Small',24],['m','Medium',34],['l','Large',48],['xl','Extra large',66]];
 const THEMES={white:{name:'White',bg:'#ffffff',dark:false},cream:{name:'Cream',bg:'#fdf6e3',dark:false},black:{name:'Black',bg:'#1f2523',dark:true},green:{name:'Green',bg:'#26472f',dark:true}};
@@ -261,7 +262,8 @@ function picture(src){let im=pics.get(src);if(!im){im=new Image();im.onload=()=>
 // a text:   {t:'txt', x,y (centre), sc:scale, r:turn (radians), v:words, fs:font size, c:colour}
 // a stamp:  {t:'st',  x,y (centre), sc, r, k:kind, n:number (dice face, minutes past 12, fraction parts), c:colour for counters}
 // (older boards also held {t:'er'} rubbings and {t:'clear'} markers; tidy() turns those into plain lines)
-const isObj=it=>it.t==='txt'||it.t==='st';
+const isObj=it=>it.t==='txt'||it.t==='st'||it.t==='fill';
+// a fill:   {t:'fill', x,y (centre), sc, r, w,h (size of its shape), m:the shape as a PNG picture, c:colour}  — placed just under the lines around it
 const r1=v=>Math.round(v*10)/10;
 function path(x,p){
   const n=p.length/3;x.beginPath();x.moveTo(p[0],p[1]);
@@ -315,7 +317,7 @@ function stampSize(o){
     case 'dice':return[96,96];case 'ctr':return[56,56];case 'mab1':return[30,30];case 'mab10':return[30,300];case 'mab100':return[300,300];case 'clock':return[280,280];case 'frac':return[600,64]}
   return[60,60];
 }
-function objSize(o){return o.t==='txt'?textSize(o.v,o.fs):stampSize(o)}
+function objSize(o){return o.t==='txt'?textSize(o.v,o.fs):o.t==='fill'?[o.w,o.h]:stampSize(o)}
 function rr(x,X,Y,w,h,r){x.beginPath();x.moveTo(X+r,Y);x.arcTo(X+w,Y,X+w,Y+h,r);x.arcTo(X+w,Y+h,X,Y+h,r);x.arcTo(X,Y+h,X,Y,r);x.arcTo(X,Y,X+w,Y,r);x.closePath()}
 function drawStamp(x,o,w,h,onDark){
   const L=-w/2,T=-h/2,ink='#1a1a1a';x.lineJoin='round';x.lineCap='round';
@@ -365,6 +367,7 @@ function drawObj(x,o){
   const [w,h]=objSize(o);x.save();x.translate(o.x,o.y);if(o.r)x.rotate(o.r);if(o.sc&&o.sc!==1)x.scale(o.sc,o.sc);
   if(o.t==='txt'){x.fillStyle=o.c;x.font=`400 ${o.fs}px ${FONT}`;x.textBaseline='top';x.textAlign='left';
     String(o.v).split('\n').forEach((l,i)=>x.fillText(l,-w/2+o.fs*.12,-h/2+i*o.fs*1.25+o.fs*.1))}
+  else if(o.t==='fill'){const c=tinted(o);if(c)x.drawImage(c,-w/2,-h/2,w,h)}
   else drawStamp(x,o,w,h,dark());
   x.restore();
 }
@@ -411,6 +414,7 @@ function cleanObj(it){ // only keep text and stamps that make sense
   if(!num(it.x)||!num(it.y))return null;
   const base={x:it.x,y:it.y,sc:num(it.sc)&&it.sc>0.02&&it.sc<50?it.sc:1,r:num(it.r)?it.r:0};
   if(it.t==='txt'){if(typeof it.v!=='string'||!it.v||it.v.length>2000||!num(it.fs)||it.fs<4||it.fs>400)return null;return Object.assign(base,{t:'txt',v:it.v,fs:it.fs,c:colourOk(it.c)?it.c:'#1a1a1a'})}
+  if(it.t==='fill'){if(typeof it.m!=='string'||!it.m.startsWith('data:image/png;base64,')||it.m.length>4e6||!num(it.w)||!num(it.h)||it.w<1||it.h<1||it.w>10000||it.h>10000)return null;return Object.assign(base,{t:'fill',w:it.w,h:it.h,m:it.m,c:colourOk(it.c)?it.c:'#ffd400'})}
   if(it.t==='st'&&KINDS.includes(it.k)){const o=Object.assign(base,{t:'st',k:it.k});if(num(it.n))o.n=it.n;if(it.k==='frac'&&![1,2,3,4,5,6,8,10].includes(o.n))o.n=2;if(it.k==='dice'&&!(o.n>=1&&o.n<=6))o.n=1;if(colourOk(it.c))o.c=it.c;return o}
   return null;
 }
@@ -426,7 +430,110 @@ function tidy(items){ // turn older boards (with rubbings and clear markers) int
   return out;
 }
 book.pages.forEach(pg=>{pg.items=tidy(pg.items)});
-function objHit(o,x,y,tol){const [w,h]=objSize(o),k=o.sc||1,c=Math.cos(-(o.r||0)),n=Math.sin(-(o.r||0)),dx=x-o.x,dy=y-o.y,lx=(dx*c-dy*n)/k,ly=(dx*n+dy*c)/k;return Math.abs(lx)<=w/2+tol/k&&Math.abs(ly)<=h/2+tol/k}
+
+/* ---------- fills ---------- */
+// The shape of each fill is kept as a small black-and-clear picture; it is coloured when drawn, so recolouring is instant.
+const masks=new Map(),tints=new Map(),alphas=new Map();
+function maskOf(m){
+  let c=masks.get(m);if(c)return c.ready?c:null;
+  c={ready:false};masks.set(m,c);const im=new Image();
+  im.onload=()=>{const k=document.createElement('canvas');k.width=im.naturalWidth;k.height=im.naturalHeight;k.getContext('2d').drawImage(im,0,0);c.canvas=k;c.ready=true;redrawInk();paint()};
+  im.src=m;return null;
+}
+function tinted(o){
+  const key=o.c+'|'+o.m;let t=tints.get(key);if(t)return t;
+  const mk=maskOf(o.m);if(!mk)return null;
+  t=document.createElement('canvas');t.width=mk.canvas.width;t.height=mk.canvas.height;const x=t.getContext('2d');
+  x.drawImage(mk.canvas,0,0);x.globalCompositeOperation='source-in';x.fillStyle=o.c;x.fillRect(0,0,t.width,t.height);
+  if(tints.size>200)tints.clear();tints.set(key,t);return t;
+}
+function maskAlpha(m){let a=alphas.get(m);if(a)return a;const mk=maskOf(m);if(!mk)return null;const d=mk.canvas.getContext('2d').getImageData(0,0,mk.canvas.width,mk.canvas.height).data;a=new Uint8Array(d.length/4);for(let i=0;i<a.length;i++)a[i]=d[i*4+3];alphas.set(m,a);return a}
+function toLocal(o,x,y){const k=o.sc||1,c=Math.cos(-(o.r||0)),n=Math.sin(-(o.r||0)),dx=x-o.x,dy=y-o.y;return[(dx*c-dy*n)/k+o.w/2,(dx*n+dy*c)/k+o.h/2]}
+function fillHit(o,x,y,tol){
+  const [lx,ly]=toLocal(o,x,y),a=maskAlpha(o.m);if(!a)return false;const t=Math.ceil(tol/(o.sc||1)/2);
+  for(let j=-t;j<=t;j+=Math.max(1,t))for(let i=-t;i<=t;i+=Math.max(1,t)){const X=Math.round(lx+i),Y=Math.round(ly+j);if(X>=0&&Y>=0&&X<o.w&&Y<o.h&&a[Y*o.w+X]>40)return true}
+  return false;
+}
+function dilate(src,w,h,r){ // grow the marked pixels by r in every direction (a square brush)
+  const tmp=new Uint8Array(w*h),out=new Uint8Array(w*h);
+  for(let y=0;y<h;y++){const o=y*w;let run=-1e9;for(let x=0;x<w;x++){if(src[o+x])run=x;if(x-run<=r)tmp[o+x]=1}run=1e9;for(let x=w-1;x>=0;x--){if(src[o+x])run=x;if(run-x<=r)tmp[o+x]=1}}
+  for(let x=0;x<w;x++){let run=-1e9;for(let y=0;y<h;y++){if(tmp[y*w+x])run=y;if(y-run<=r)out[y*w+x]=1}run=1e9;for(let y=h-1;y>=0;y--){if(tmp[y*w+x])run=y;if(run-y<=r)out[y*w+x]=1}}
+  return out;
+}
+const GAP=3;   // small gaps (up to about 6 pixels) in an outline are bridged so the fill doesn't leak out
+function makeFill(px,py,colour){
+  const w=W,h=H,X=Math.round(px),Y=Math.round(py);if(X<0||Y<0||X>=w||Y>=h)return null;
+  // everything except fills and highlighter makes the edges
+  const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d',{willReadFrequently:true});
+  const pg=page(),im=pg.img&&picture(pg.img);
+  if(im&&im.complete&&im.naturalWidth){const k=Math.min(w/im.naturalWidth,h/im.naturalHeight),iw=im.naturalWidth*k,ih=im.naturalHeight*k;x.drawImage(im,(w-iw)/2,(h-ih)/2,iw,ih)}
+  for(const s of pg.items)if(s.t!=='fill'&&s.t!=='hl')drawItem(x,s);
+  const d=x.getImageData(0,0,w,h).data,i0=(Y*w+X)*4,sr=d[i0],sg=d[i0+1],sb=d[i0+2],sa=d[i0+3];
+  const wall=new Uint8Array(w*h);
+  for(let i=0,j=0;i<wall.length;i++,j+=4){const da=Math.abs(d[j+3]-sa);if(da>48||(sa>48&&Math.max(Math.abs(d[j]-sr),Math.abs(d[j+1]-sg),Math.abs(d[j+2]-sb))>48))wall[i]=1}
+  const block=dilate(wall,w,h,GAP);
+  let seed=Y*w+X;
+  if(block[seed]){ // tapped right beside a line: start from the nearest open spot
+    let best=-1,bd=1e9;for(let j=-GAP*2;j<=GAP*2;j++)for(let i=-GAP*2;i<=GAP*2;i++){const a=X+i,b=Y+j;if(a<0||b<0||a>=w||b>=h)continue;const k=b*w+a;if(!block[k]&&!wall[k]&&i*i+j*j<bd){bd=i*i+j*j;best=k}}
+    if(best<0)return null;seed=best;
+  }
+  const reg=new Uint8Array(w*h),stack=[seed];reg[seed]=1;let n=0;
+  while(stack.length){ // scanline flood fill
+    let k=stack.pop();const yy=(k/w)|0;let l=k;while(l>yy*w&&!block[l-1]&&!reg[l-1])l--;let r=k;while(r<yy*w+w-1&&!block[r+1]&&!reg[r+1])r++;
+    for(let q=l;q<=r;q++){reg[q]=1;n++;
+      if(yy>0){const u=q-w;if(!block[u]&&!reg[u]){reg[u]=1;stack.push(u)}}
+      if(yy<h-1){const v=q+w;if(!block[v]&&!reg[v]){reg[v]=1;stack.push(v)}}}
+  }
+  if(n<4)return null;
+  const opaque=sa>48;   // filling inside a stamp or on a drawn colour: stay inside its lines rather than under them
+  const grown=dilate(reg,w,h,opaque?GAP:GAP+1);   // tuck the colour in under the outline so no white gap shows
+  let x0=w,y0=h,x1=-1,y1=-1;for(let yy=0;yy<h;yy++){const o=yy*w;for(let xx=0;xx<w;xx++)if(grown[o+xx]){if(xx<x0)x0=xx;if(xx>x1)x1=xx;if(yy<y0)y0=yy;if(yy>y1)y1=yy}}
+  const mw=x1-x0+1,mh=y1-y0+1,mc=document.createElement('canvas');mc.width=mw;mc.height=mh;const mx=mc.getContext('2d'),md=mx.createImageData(mw,mh);
+  for(let yy=0;yy<mh;yy++)for(let xx=0;xx<mw;xx++)if(grown[(yy+y0)*w+xx+x0])md.data[(yy*mw+xx)*4+3]=255;
+  mx.putImageData(md,0,0);const m=mc.toDataURL('image/png');masks.set(m,{ready:true,canvas:mc});
+  return{t:'fill',x:x0+mw/2,y:y0+mh/2,sc:1,r:0,w:mw,h:mh,m,c:colour,big:n>w*h*.6,opaque,box:[x0,y0,x1,y1]};
+}
+function eraseFills(items,p,r){ // rub the eraser's path out of any fill it crossed
+  let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(let i=0;i<p.length;i+=3){x0=Math.min(x0,p[i]);x1=Math.max(x1,p[i]);y0=Math.min(y0,p[i+1]);y1=Math.max(y1,p[i+1])}
+  let changed=false;
+  const out=items.map(o=>{
+    if(o.t!=='fill')return o;const b=bbox(o);if(b[2]<x0-r||b[0]>x1+r||b[3]<y0-r||b[1]>y1+r)return o;
+    const mk=maskOf(o.m);if(!mk)return o;
+    const c=document.createElement('canvas');c.width=o.w;c.height=o.h;const x=c.getContext('2d');x.drawImage(mk.canvas,0,0);
+    x.globalCompositeOperation='destination-out';x.translate(o.w/2,o.h/2);x.scale(1/(o.sc||1),1/(o.sc||1));x.rotate(-(o.r||0));x.translate(-o.x,-o.y);
+    x.lineCap='round';x.lineJoin='round';x.lineWidth=r*2;path(x,p);x.stroke();
+    const d=x.getImageData(0,0,o.w,o.h).data;let left=0,before=0;const a=maskAlpha(o.m);
+    for(let i=3;i<d.length;i+=4)if(d[i]>40)left++;if(a)for(let i=0;i<a.length;i++)if(a[i]>40)before++;
+    if(left===before)return o;
+    changed=true;if(left<4)return null;
+    const m=c.toDataURL('image/png');masks.set(m,{ready:true,canvas:c});return Object.assign({},o,{m});
+  }).filter(Boolean);
+  return changed?out:items;
+}
+function fillAt(px,py,colour){
+  // tap a line to recolour the line; tap a space to fill it; filling the same space again just changes its colour
+  const onLine=hitItem(px,py,0,s=>!isObj(s)&&s.t!=='hl');
+  if(onLine){if(onLine.c!==colour){remember();page().items=page().items.map(s=>s===onLine?Object.assign({},s,{c:colour}):s);redrawInk();changed()}return}
+  const f=makeFill(px,py,colour);if(!f){toast('There is no space there to fill.');return}
+  const {big,opaque,box}=f;delete f.big;delete f.opaque;delete f.box;
+  const items=page().items;
+  const same=items.filter(o=>o.t==='fill'&&!o.r&&Math.abs((o.sc||1)-1)<1e-3&&Math.abs(o.x-f.x)<=3&&Math.abs(o.y-f.y)<=3&&Math.abs(o.w-f.w)<=6&&Math.abs(o.h-f.h)<=6).pop();
+  remember();
+  if(same)page().items=items.map(o=>o===same?f:o);   // the new colour replaces the old fill of that space
+  else{
+    let at=items.length;
+    if(opaque){ // inside a stamp (a ten frame square) or a coloured area: just above the thing tapped
+      const under=hitItem(px,py,0,s=>s.t!=='hl');at=under?items.indexOf(under)+1:items.length;
+    }else{ // in open space: just under the first line or stamp that makes its edge, so the outline stays on top
+      for(let i=0;i<items.length;i++){const s=items[i];if(s.t==='hl'||s.t==='fill')continue;const b=bbox(s),m=(s.w||0)/2+GAP+2;if(b[2]+m>=box[0]&&b[0]-m<=box[2]&&b[3]+m>=box[1]&&b[1]-m<=box[3]){at=i;break}}
+    }
+    page().items=items.slice(0,at).concat([f],items.slice(at));
+  }
+  redrawInk();changed();
+  if(big&&!same)toast('That filled most of the board. If you meant to fill a shape, tap Undo and check its outline is joined up.');
+}
+
+function objHit(o,x,y,tol){if(o.t==='fill'){const b=bbox(o);if(x<b[0]-tol||x>b[2]+tol||y<b[1]-tol||y>b[3]+tol)return false;return fillHit(o,x,y,tol)}const [w,h]=objSize(o),k=o.sc||1,c=Math.cos(-(o.r||0)),n=Math.sin(-(o.r||0)),dx=x-o.x,dy=y-o.y,lx=(dx*c-dy*n)/k,ly=(dx*n+dy*c)/k;return Math.abs(lx)<=w/2+tol/k&&Math.abs(ly)<=h/2+tol/k}
 function hitItem(x,y,tol,only){
   const it=page().items;
   for(let k=it.length-1;k>=0;k--){const s=it[k];if(only&&!only(s))continue;
@@ -445,10 +552,16 @@ function touching(a,b){
     for(let i=3;i<pa.length;i+=3)if(segDist(pb[j],pb[j+1],pa[i-3],pa[i-2],pa[i],pa[i+1])<lim)return true}
   return false;
 }
-function cluster(s){ // a line plus every line joined to it (so a "4" made of two lines moves as one)
-  if(isObj(s))return new Set([s]);
-  const all=page().items,got=new Set([s]),todo=[s];
+function cluster(s){ // a line plus every line joined to it (so a "4" made of two lines moves as one), and any fill inside them
+  if(s.t==='fill'){ // a fill brings the outline around it
+    const fb=bbox(s);let out=null,area=1e18;
+    for(const t of page().items){if(t.t==='fill'||t.t==='txt'||t.t==='hl')continue;const b=bbox(t),m=(t.t==='st'?0:t.w)+GAP+2;if(b[0]-m<=fb[0]&&b[1]-m<=fb[1]&&b[2]+m>=fb[2]&&b[3]+m>=fb[3]){const a=(b[2]-b[0])*(b[3]-b[1]);if(a<area){area=a;out=t}}}
+    if(!out)return new Set([s]);const got=cluster(out);got.add(s);return got;
+  }
+  const all=page().items,got=new Set([s]),todo=isObj(s)?[]:[s];
   while(todo.length){const a=todo.pop();for(const b of all)if(!got.has(b)&&(touching(a,b)||touching(b,a))){got.add(b);todo.push(b)}}
+  let B=[1e9,1e9,-1e9,-1e9],m=0;for(const t of got){const b=bbox(t);B=[Math.min(B[0],b[0]),Math.min(B[1],b[1]),Math.max(B[2],b[2]),Math.max(B[3],b[3])];m=Math.max(m,isObj(t)?0:t.w)}
+  m+=GAP+2;for(const f of all)if(f.t==='fill'){const b=bbox(f);if(b[0]>=B[0]-m&&b[1]>=B[1]-m&&b[2]<=B[2]+m&&b[3]<=B[3]+m)got.add(f)}
   return got;
 }
 function inPoly(x,y,poly){let c=false;for(let i=0,j=poly.length-2;i<poly.length;j=i,i+=2){const yi=poly[i+1],yj=poly[j+1];if((yi>y)!==(yj>y)&&x<(poly[j]-poly[i])*(y-yi)/(yj-yi)+poly[i])c=!c}return c}
@@ -546,7 +659,20 @@ function placeSelBtn(){
   d.style.left=Math.max(4,Math.min(W-bw-4,b[0]))+'px';d.style.top=(b[3]+14+bh<H-4?b[3]+14:Math.max(4,b[1]-bh-48))+'px';
 }
 
-function redrawInk(){xInk.clearRect(0,0,W,H);for(const s of page().items)if(!(drag&&sel.has(s))&&!(ed&&ed.orig===s))drawItem(xInk,s)}
+let cutCanvas=null;
+function redrawInk(){
+  xInk.clearRect(0,0,W,H);const items=page().items,cuts=[...active.values()].filter(a=>a.s.t==='er'&&a.fills);
+  for(const s of items){
+    if((drag&&sel.has(s))||(ed&&ed.orig===s))continue;
+    if(s.t==='fill'&&cuts.length){ // show the eraser cutting into a fill while it moves
+      if(!cutCanvas)cutCanvas=document.createElement('canvas');const c=cutCanvas;if(c.width!==cInk.width||c.height!==cInk.height){c.width=cInk.width;c.height=cInk.height}
+      const x=c.getContext('2d');x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,c.width,c.height);x.setTransform(dpr,0,0,dpr,0,0);drawItem(x,s);
+      x.save();x.globalCompositeOperation='destination-out';x.lineCap='round';x.lineJoin='round';for(const a of cuts){x.lineWidth=a.s.w;path(x,a.s.p);x.stroke()}x.restore();
+      xInk.drawImage(c,0,0,W,H);continue;
+    }
+    drawItem(xInk,s);
+  }
+}
 
 /* ---------- drawing with fingers, pens and the mouse (several at once) ---------- */
 const active=new Map();let lastPen=-1e9,penDown=0,raf=0,inkDirty=false,txTap=null;
@@ -559,6 +685,7 @@ cLive.addEventListener('pointerdown',e=>{
   if(ed){closeEditor(true);if(ui.tool==='tx')return}
   const r=cLive.getBoundingClientRect(),tool=ui.tool,q=pt(e,r),tol=e.pointerType==='touch'?16:8;
   if(tool==='tx'){txTap={id:e.pointerId,x:q[0],y:q[1]};return}
+  if(tool==='fl'){if(sel.size)unselect();fillAt(q[0],q[1],ui.colour);return}
   if(tool==='mv'){
     if(drag||lasso)return;   // one change at a time
     if(sel.size){
@@ -574,7 +701,7 @@ cLive.addEventListener('pointerdown',e=>{
   const t=tool==='sh'?'pen':tool;
   const s={t,c:ui.colour,w:WIDTHS[t][ui.size],p:tool==='sh'?[q[0],q[1],.5]:q};
   const a={s,r,type:e.pointerType,x:q[0],y:q[1],shape:tool==='sh'};
-  if(tool==='er'){a.before=page().items;const n=erase(page().items,q[0],q[1],q[0],q[1],s.w/2);if(n!==page().items){page().items=n;a.changed=true;inkDirty=true}}
+  if(tool==='er'){a.fills=page().items.some(s=>s.t==='fill');a.before=page().items;const n=erase(page().items,q[0],q[1],q[0],q[1],s.w/2);if(n!==page().items){page().items=n;a.changed=true;inkDirty=true}}
   active.set(e.pointerId,a);paint();
 });
 cLive.addEventListener('pointermove',e=>{
@@ -592,7 +719,7 @@ cLive.addEventListener('pointermove',e=>{
   for(const ev of (evs.length?evs:[e])){
     const q=pt(ev,a.r),p=a.s.p;const dx=q[0]-p[p.length-3],dy=q[1]-p[p.length-2];if(dx*dx+dy*dy<.8)continue;
     if(a.shape)q[2]=.5;
-    if(a.s.t==='er'){const n=erase(page().items,p[p.length-3],p[p.length-2],q[0],q[1],a.s.w/2);if(n!==page().items){page().items=n;a.changed=true;inkDirty=true}}
+    if(a.s.t==='er'){const n=erase(page().items,p[p.length-3],p[p.length-2],q[0],q[1],a.s.w/2);if(n!==page().items){page().items=n;a.changed=true;inkDirty=true}if(a.fills)inkDirty=true}
     p.push(...q);
   }
   const p=a.s.p;a.x=p[p.length-3];a.y=p[p.length-2];
@@ -616,7 +743,7 @@ function end(e){
     selected(got);paint();if(!got.size&&poly.length>=8)toast('Nothing inside the loop. Draw around the things you want to move.');return;
   }
   const a=active.get(e.pointerId);if(!a)return;active.delete(e.pointerId);
-  if(a.s.t==='er'){if(a.changed){undoS.push(a.before);redoS=[];changed()}}
+  if(a.s.t==='er'){if(a.fills){const n=eraseFills(page().items,a.s.p,a.s.w/2);if(n!==page().items){page().items=n;a.changed=true}redrawInk()}if(a.changed){undoS.push(a.before);redoS=[];changed()}}
   else{
     if(a.shape){const sh=cleanShape(a.s.p);if(sh)a.s.p=sh.p}
     remember();page().items=page().items.concat([a.s]);drawStroke(xInk,a.s);changed();
@@ -891,7 +1018,7 @@ $('addPage').onclick=()=>{book.pages.splice(book.cur+1,0,newPage(page()));go(boo
 $('colours').innerHTML=COLOURS.map(([c,n])=>`<button class="tb sw" data-c="${c}" style="background:${c}" title="${n}" aria-label="${n}"></button>`).join('');
 $('sizes').innerHTML=[0,1,2].map(i=>`<button class="tb sz" data-s="${i}" title="${['Thin','Medium','Thick'][i]}" aria-label="${['Thin','Medium','Thick'][i]}"><i style="width:${[8,14,22][i]}px;height:${[8,14,22][i]}px"></i></button>`).join('');
 $('tools').onclick=e=>{const b=e.target.closest('[data-tool]');if(!b)return;if(ed)closeEditor(true);ui.tool=b.dataset.tool;if(ui.tool!=='mv')unselect();updateBar();saveUi();
-  if(ui.tool==='sh')toast('Draw a rough line, circle, square or triangle and let go: it is made neat.');else if(ui.tool==='tx')toast('Tap where the words should go, then type.')};
+  if(ui.tool==='sh')toast('Draw a rough line, circle, square or triangle and let go: it is made neat.');else if(ui.tool==='tx')toast('Tap where the words should go, then type.');else if(ui.tool==='fl')toast('Tap inside a shape to colour it in. Tap a fill again to change its colour.')};
 $('colours').onclick=e=>{const b=e.target.closest('[data-c]');if(!b)return;ui.colour=b.dataset.c;
   if(ed){ed.c=ui.colour;styleEditor();ta.focus();updateBar();saveUi();return}
   if(ui.tool==='mv'&&sel.size){replaceSel(s=>s.t==='st'&&s.k!=='ctr'?s:Object.assign({},s,{c:ui.colour}));updateBar();saveUi();return}
@@ -904,7 +1031,7 @@ function updateBar(){
   $('undo').disabled=!undoS.length;$('redo').disabled=!redoS.length;$('clear').disabled=!page().items.length;
   $('pgNo').textContent=(book.cur+1)+' / '+book.pages.length;
   $('prev').disabled=book.cur===0;$('next').disabled=book.cur===book.pages.length-1;
-  cLive.style.cursor=ui.tool==='er'?'cell':ui.tool==='mv'?'grab':ui.tool==='tx'?'text':'crosshair';
+  cLive.style.cursor=ui.tool==='er'?'cell':ui.tool==='mv'?'grab':ui.tool==='tx'?'text':ui.tool==='fl'?'copy':'crosshair';
 }
 
 /* ---------- background chooser ---------- */
