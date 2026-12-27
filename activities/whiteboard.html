@@ -692,11 +692,11 @@ cLive.addEventListener('pointerdown',e=>{
     if(sel.size){
       const h=handles(),b=h.b,near=(p,d)=>Math.hypot(q[0]-p[0],q[1]-p[1])<d;
       const cx=(b[0]+b[2])/2,cy=(b[1]+b[3])/2;
-      if(near(h.rot,tol+10)){drag={mode:'rot',id:e.pointerId,r,cx,cy,a0:Math.atan2(q[1]-cy,q[0]-cx),a:0,k:1};placeSelBtn();redrawInk();paint();return}
-      if(near(h.size,tol+10)){drag={mode:'size',id:e.pointerId,r,cx,cy,d0:Math.max(10,Math.hypot(q[0]-cx,q[1]-cy)),a:0,k:1};placeSelBtn();redrawInk();paint();return}
+      if(near(h.rot,tol+10)){drag={mode:'rot',id:e.pointerId,r,cx,cy,a0:Math.atan2(q[1]-cy,q[0]-cx),a:0,k:1};cLive.style.cursor=MOVE_HELD;placeSelBtn();redrawInk();paint();return}
+      if(near(h.size,tol+10)){drag={mode:'size',id:e.pointerId,r,cx,cy,d0:Math.max(10,Math.hypot(q[0]-cx,q[1]-cy)),a:0,k:1};cLive.style.cursor=MOVE_HELD;placeSelBtn();redrawInk();paint();return}
       if(!(q[0]>=b[0]&&q[0]<=b[2]&&q[1]>=b[1]&&q[1]<=b[3])){const hit=hitItem(q[0],q[1],tol);if(hit)sel=cluster(hit);else{sel=new Set();lasso={id:e.pointerId,r,p:[q[0],q[1]]};placeSelBtn();paint();return}}
     }else{const hit=hitItem(q[0],q[1],tol);if(hit)sel=cluster(hit);else{lasso={id:e.pointerId,r,p:[q[0],q[1]]};paint();return}}
-    drag={mode:'move',id:e.pointerId,r,x:q[0],y:q[1],dx:0,dy:0};placeSelBtn();redrawInk();paint();return;
+    drag={mode:'move',id:e.pointerId,r,x:q[0],y:q[1],dx:0,dy:0};cLive.style.cursor=MOVE_HELD;placeSelBtn();redrawInk();paint();return;
   }
   if(sel.size)unselect();
   const t=tool==='sh'?'pen':tool;
@@ -730,7 +730,7 @@ function end(e){
   if(e.pointerType==='pen')penDown=Math.max(0,penDown-1),lastPen=performance.now();
   if(txTap&&e.pointerId===txTap.id){const {x,y}=txTap;txTap=null;const hit=hitItem(x,y,8,s=>s.t==='txt');openEditor(hit,x,y);return}
   if(drag&&e.pointerId===drag.id){
-    const t=drag;drag=null;
+    const t=drag;drag=null;cLive.style.cursor=MOVE_CURSOR;
     const moved=t.mode==='move'?Math.abs(t.dx)+Math.abs(t.dy)>.5:(t.k!==1||t.a!==0);
     if(moved){const m=mapping(t);replaceSel(s=>transformed(s,m))}
     else{placeSelBtn();redrawInk();paint()}
@@ -1067,8 +1067,8 @@ $('colours').onclick=e=>{const b=e.target.closest('[data-c]');if(!b)return;ui.co
   if(ui.tool==='mv'&&sel.size){replaceSel(s=>s.t==='st'&&s.k!=='ctr'?s:Object.assign({},s,{c:ui.colour}));updateBar();saveUi();return}
   if(ui.tool==='er'||ui.tool==='mv'){unselect();ui.tool='pen'}updateBar();saveUi()};
 $('sizes').onclick=e=>{const b=e.target.closest('[data-s]');if(!b)return;ui.size=+b.dataset.s;if(ed){ed.fs=TXT_SIZES[ui.size];styleEditor();ta.focus();updateBar();saveUi();return}if(ui.tool==='mv'){unselect();ui.tool='pen'}updateBar();saveUi()};
-// the Move tool uses its own drawn cursor (black arrows with a white edge): some computers draw the built-in hand cursor all white
-const MOVE_CURSOR=`url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'><path d='M16 2l5 6h-3v6h6v-3l6 5-6 5v-3h-6v6h3l-5 6-5-6h3v-6H8v3l-6-5 6-5v3h6V8h-3z' fill='%23141414' stroke='%23fff' stroke-width='2' stroke-linejoin='round' paint-order='stroke'/></svg>") 16 16, move`;
+// the Move tool uses its own drawn hand (white with a black outline, a fist while dragging): some computers draw the built-in hand all white
+const MOVE_CURSOR=`url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'><g stroke='%23fff' stroke-width='7.4' stroke-linecap='round' stroke-linejoin='round' fill='%23fff'><path d='M11 10v6.5M14.8 6.5v10M18.6 7v9.5M22.4 10v6.5 M6.8 15.2l4.2 5.6' fill='none'/><rect x='9' y='14.5' width='16' height='13' rx='5.5'/></g><g stroke='%23141414' stroke-width='4.6' stroke-linecap='round' stroke-linejoin='round' fill='%23141414'><path d='M11 10v6.5M14.8 6.5v10M18.6 7v9.5M22.4 10v6.5 M6.8 15.2l4.2 5.6' fill='none'/><rect x='9' y='14.5' width='16' height='13' rx='5.5'/></g><g stroke='%23fff' stroke-width='2' stroke-linecap='round' fill='none'><path d='M11 10v6.5M14.8 6.5v10M18.6 7v9.5M22.4 10v6.5 M6.8 15.2l4.2 5.6'/></g><rect x='9.6' y='15.1' width='14.8' height='11.8' rx='4.9' fill='%23fff'/><path d='M12.9 15.1v2.4M16.7 15.1v2.4M20.5 15.1v2.4' stroke='%23141414' stroke-width='1.2' stroke-linecap='round'/></svg>") 16 14, grab`,MOVE_HELD=`url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'><g stroke='%23fff' stroke-width='7.4' stroke-linecap='round' stroke-linejoin='round' fill='%23fff'><path d='M11.6 14.5v2M15.2 13.5v3M18.8 13.5v3M22.4 14.5v2 M8 17.5l3 3.5' fill='none'/><rect x='9.5' y='14.5' width='15.5' height='12.5' rx='5'/></g><g stroke='%23141414' stroke-width='4.6' stroke-linecap='round' stroke-linejoin='round' fill='%23141414'><path d='M11.6 14.5v2M15.2 13.5v3M18.8 13.5v3M22.4 14.5v2 M8 17.5l3 3.5' fill='none'/><rect x='9.5' y='14.5' width='15.5' height='12.5' rx='5'/></g><g stroke='%23fff' stroke-width='2' stroke-linecap='round' fill='none'><path d='M11.6 14.5v2M15.2 13.5v3M18.8 13.5v3M22.4 14.5v2 M8 17.5l3 3.5'/></g><rect x='10.1' y='15.1' width='14.3' height='11.3' rx='4.4' fill='%23fff'/><path d='M12.9 15.1v2.4M16.7 15.1v2.4M20.5 15.1v2.4' stroke='%23141414' stroke-width='1.2' stroke-linecap='round'/></svg>") 16 16, grabbing`;
 function updateBar(){
   document.querySelectorAll('[data-tool]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.tool===ui.tool));
   document.querySelectorAll('[data-c]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.c===ui.colour));
