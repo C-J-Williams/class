@@ -87,7 +87,7 @@ main{flex:1;display:flex;flex-direction:column;max-width:1500px;width:100%;margi
 
 /* base ten */
 /* Base Ten fills exactly the space left on screen: no scrolling */
-@media(min-width:821px) and (min-height:560px){body:has(#p-bt:not([hidden])){height:100vh;overflow:hidden}body:has(#p-bt:not([hidden])) main{min-height:0}}
+@media(min-width:821px) and (min-height:560px){body:has(#p-bt:not([hidden])){height:100vh;height:100dvh;overflow-y:auto}body:has(#p-bt:not([hidden])) main{min-height:0}}
 #p-bt{padding-top:clamp(8px,1.4vh,18px);padding-bottom:clamp(6px,1vh,14px)}
 .bt{display:grid;grid-template-rows:minmax(0,1fr) auto;gap:clamp(4px,1vh,12px);flex:1;min-height:0}
 .rods{display:flex;justify-content:space-between;align-items:flex-end;gap:2%;height:100%;min-height:160px;padding:4px 1%}
