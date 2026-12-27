@@ -4,6 +4,9 @@
 <meta charset="utf-8">
 <meta name="color-scheme" content="only light">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<script>/* Animations switch (set on the main page, shared by every page on this computer). "off" = calm; otherwise animations play even if the computer asks for less movement. */
+(function(){var off=false;try{off=localStorage.getItem('siteMotion')==='off'}catch(e){}document.documentElement.setAttribute('data-motion',off?'off':'on');
+var mm=window.matchMedia;if(!mm)return;window.matchMedia=function(q){if(/prefers-reduced-motion/.test(q)){var r=/:\s*reduce\b/.test(q)?off:!off;return{matches:r,media:q,onchange:null,addListener:function(){},removeListener:function(){},addEventListener:function(){},removeEventListener:function(){},dispatchEvent:function(){return false}}}return mm.call(window,q)}})();</script>
 <title>Classroom Activities</title>
 <meta name="description" content="Interactive maths games and classroom tools for the interactive whiteboard, including Brainy Fish, Addition Paths, Clear the Board, Lucky 7, Make 10, Tradesmen, Greedy Pig, Multo, Beat the Teacher, a Hundreds Chart, place value blocks, Card Flipper, Number Machine, Morning Routine, Group Creator and Item Sorter.">
 <link rel="stylesheet" href="assets/fonts/fonts.css">
@@ -21,7 +24,7 @@ h1,h2,h3{font-family:Fredoka,Nunito,sans-serif}
 a{color:inherit}
 button,input{font:inherit;color:inherit}
 :focus-visible{outline:3px solid #1e5bff;outline-offset:3px}
-@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+:root[data-motion=off] *,:root[data-motion=off] *::before,:root[data-motion=off] *::after{animation:none!important;transition:none!important}
 </style>
 </head>
 <body>
@@ -43,6 +46,11 @@ button,input{font:inherit;color:inherit}
 .topics{flex:1 1 100%}
 .topics button{font-size:14px;min-height:40px;padding:4px 12px;border-width:2px}
 @media(max-width:640px){.top .w{grid-template-columns:minmax(0,1fr)}.dots{display:none}}
+.motion{display:inline-flex;align-items:center;gap:8px;border:3px solid var(--edge);border-radius:999px;background:var(--card);color:var(--ink);font-weight:800;padding:4px 14px 4px 6px;min-height:44px;cursor:pointer;font-size:15px}
+.motion .sw{width:42px;height:24px;border-radius:999px;background:#c9bca5;position:relative;flex:none;transition:background .2s}
+.motion .sw::after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3);transition:left .2s}
+.motion[aria-checked=true] .sw{background:#14a83c}
+.motion[aria-checked=true] .sw::after{left:21px}
 </style>
 <header class="top">
   <div class="w">
@@ -63,6 +71,7 @@ button,input{font:inherit;color:inherit}
   <div class="chips topics" role="group" aria-label="Maths topic">
     <button data-t="" aria-pressed="true">All topics</button><button data-t="add" aria-pressed="false">Adding &amp; subtracting</button><button data-t="mult" aria-pressed="false">Times tables</button><button data-t="pv" aria-pressed="false">Place value</button><button data-t="frac" aria-pressed="false">Fractions</button><button data-t="chance" aria-pressed="false">Chance</button><button data-t="strat" aria-pressed="false">Strategy</button>
   </div>
+  <button class="motion" id="motion" role="switch" aria-checked="true" title="Dice rolls, spinning cogs, drawing tally marks and other movement. This choice is kept on this computer for every activity."><span class="sw" aria-hidden="true"></span><span id="motionTxt">Animations on</span></button>
 </div>
 
 <style>
@@ -114,6 +123,10 @@ footer .w{max-width:1300px;margin:0 auto;padding:18px max(4vw,16px);display:flex
 <script>
 {
 const $=id=>document.getElementById(id);
+/* Animations switch: kept in this browser and read by every activity page */
+function motionUi(){const on=document.documentElement.getAttribute('data-motion')!=='off';$('motion').setAttribute('aria-checked',on);$('motionTxt').textContent=on?'Animations on':'Animations off'}
+$('motion').addEventListener('click',()=>{const on=document.documentElement.getAttribute('data-motion')!=='off';try{localStorage.setItem('siteMotion',on?'off':'on')}catch(e){}document.documentElement.setAttribute('data-motion',on?'off':'on');motionUi()});
+motionUi();
 /* small lid illustrations, one per box */
 const ART={
 fish:`<svg viewBox="0 0 320 180"><rect width="320" height="180" fill="#1f8fd6"/><g stroke="#141414" stroke-width="4"><path d="M262 90 300 52 296 128Z" fill="#fff"/><ellipse cx="160" cy="90" rx="112" ry="66" fill="#fff"/></g><circle cx="72" cy="80" r="7" fill="#141414"/>${[0,1,2,3].map(c=>[0,1].map(r=>`<circle cx="${118+c*36}" cy="${72+r*36}" r="14" fill="#fff" stroke="#141414" stroke-width="3"/>`).join('')).join('')}<circle cx="118" cy="72" r="11" fill="#1e5bff" opacity=".7"/><circle cx="154" cy="108" r="11" fill="#ff2a2a" opacity=".7"/><circle cx="226" cy="72" r="11" fill="#1e5bff" opacity=".7"/><circle cx="40" cy="40" r="8" fill="none" stroke="#fff" stroke-width="3"/><circle cx="26" cy="62" r="5" fill="none" stroke="#fff" stroke-width="3"/></svg>`,

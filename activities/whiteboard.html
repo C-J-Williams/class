@@ -4,6 +4,9 @@
 <meta charset="utf-8">
 <meta name="color-scheme" content="only light">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<script>/* Animations switch (set on the main page, shared by every page on this computer). "off" = calm; otherwise animations play even if the computer asks for less movement. */
+(function(){var off=false;try{off=localStorage.getItem('siteMotion')==='off'}catch(e){}document.documentElement.setAttribute('data-motion',off?'off':'on');
+var mm=window.matchMedia;if(!mm)return;window.matchMedia=function(q){if(/prefers-reduced-motion/.test(q)){var r=/:\s*reduce\b/.test(q)?off:!off;return{matches:r,media:q,onchange:null,addListener:function(){},removeListener:function(){},addEventListener:function(){},removeEventListener:function(){},dispatchEvent:function(){return false}}}return mm.call(window,q)}})();</script>
 <title>Whiteboard</title>
 <meta name="description" content="A simple classroom whiteboard. Draw with a finger, pen or mouse on blank, handwriting lines, lined paper, squares, graph paper or dots, then save your drawing as a picture.">
 <link rel="stylesheet" href="../assets/fonts/fonts.css">
@@ -85,7 +88,7 @@ dialog h3{margin:14px 0 6px;font-size:16px;color:var(--muted)}
 .note{color:var(--muted);font-size:14px;margin:8px 0 0}
 label.chk{display:flex;gap:8px;align-items:center;font-weight:700;margin-top:10px}
 label.chk input{width:22px;height:22px}
-@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+:root[data-motion=off] *{transition:none!important}
 </style>
 </head>
 <body>

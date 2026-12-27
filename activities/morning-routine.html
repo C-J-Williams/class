@@ -4,6 +4,9 @@
 <meta charset="utf-8">
 <meta name="color-scheme" content="only light">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<script>/* Animations switch (set on the main page, shared by every page on this computer). "off" = calm; otherwise animations play even if the computer asks for less movement. */
+(function(){var off=false;try{off=localStorage.getItem('siteMotion')==='off'}catch(e){}document.documentElement.setAttribute('data-motion',off?'off':'on');
+var mm=window.matchMedia;if(!mm)return;window.matchMedia=function(q){if(/prefers-reduced-motion/.test(q)){var r=/:\s*reduce\b/.test(q)?off:!off;return{matches:r,media:q,onchange:null,addListener:function(){},removeListener:function(){},addEventListener:function(){},removeEventListener:function(){},dispatchEvent:function(){return false}}}return mm.call(window,q)}})();</script>
 <title>Morning Routine</title>
 <meta name="claude:search" content="A kindergarten morning routine board for the interactive whiteboard. Children tap to circle today on a calendar, choose the season and weather, and count the days at school with 3D base ten rods, ten frames, tally marks and an ordinal number grid. Each class opens with its own password and keeps its own counts, with a celebration on the 100th day.">
 <meta name="description" content="Kindergarten morning routine for the interactive whiteboard: calendar and weather, then count the days at school with base ten rods, ten frames, tally marks and ordinal numbers. Each class keeps its own count.">

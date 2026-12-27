@@ -4,6 +4,9 @@
 <meta charset="utf-8">
 <meta name="color-scheme" content="only light">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<script>/* Animations switch (set on the main page, shared by every page on this computer). "off" = calm; otherwise animations play even if the computer asks for less movement. */
+(function(){var off=false;try{off=localStorage.getItem('siteMotion')==='off'}catch(e){}document.documentElement.setAttribute('data-motion',off?'off':'on');
+var mm=window.matchMedia;if(!mm)return;window.matchMedia=function(q){if(/prefers-reduced-motion/.test(q)){var r=/:\s*reduce\b/.test(q)?off:!off;return{matches:r,media:q,onchange:null,addListener:function(){},removeListener:function(){},addEventListener:function(){},removeEventListener:function(){},dispatchEvent:function(){return false}}}return mm.call(window,q)}})();</script>
 <title>Clear the Board</title>
 <meta name="claude:search" content="Seven versions of the Clear the Board maths dice game for the classroom whiteboard. Two players each place ten counters in numbered columns, then take turns rolling dice; if they have a counter in the column of the total they take it off, and the first to clear all their counters wins. A tally of rolled totals helps discuss which totals come up most often. Looks like a printed grid game board with numbered columns, blue and green counters and dice.">
 <link rel="stylesheet" href="../assets/fonts/fonts.css">
@@ -20,7 +23,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 Nunito,system-
 h1,.f{font-family:Fredoka,Nunito,sans-serif}
 button{font:inherit;cursor:pointer;color:inherit}
 button:focus-visible{outline:3px solid #ff9900;outline-offset:3px}
-@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+:root[data-motion=off] *,:root[data-motion=off] *::before,:root[data-motion=off] *::after{animation:none!important;transition:none!important}
 </style>
 </head>
 <body>

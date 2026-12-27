@@ -4,6 +4,9 @@
 <meta charset="utf-8">
 <meta name="color-scheme" content="only light">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<script>/* Animations switch (set on the main page, shared by every page on this computer). "off" = calm; otherwise animations play even if the computer asks for less movement. */
+(function(){var off=false;try{off=localStorage.getItem('siteMotion')==='off'}catch(e){}document.documentElement.setAttribute('data-motion',off?'off':'on');
+var mm=window.matchMedia;if(!mm)return;window.matchMedia=function(q){if(/prefers-reduced-motion/.test(q)){var r=/:\s*reduce\b/.test(q)?off:!off;return{matches:r,media:q,onchange:null,addListener:function(){},removeListener:function(){},addEventListener:function(){},removeEventListener:function(){},dispatchEvent:function(){return false}}}return mm.call(window,q)}})();</script>
 <title>Tradesmen</title>
 <meta name="claude:search" content="Tradesmen is a place-value dice game for the classroom whiteboard. Players roll a die and put that many coloured cubes on their ten frame, say how many more they need to make 10, 20 or 30, and trade each full ten frame for a wall or roof section of their house. The first to roll exactly 30 finishes their house and wins. Looks like builders' work mats with ten frames, unifix cubes and a little house frame.">
 <link rel="stylesheet" href="../assets/fonts/fonts.css">
@@ -19,7 +22,7 @@
 body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip}
 button{font:inherit;cursor:pointer;color:inherit}
 button:focus-visible{outline:3px solid #1e5bff;outline-offset:3px}
-@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+:root[data-motion=off] *,:root[data-motion=off] *::before,:root[data-motion=off] *::after{animation:none!important;transition:none!important}
 </style>
 </head>
 <body>

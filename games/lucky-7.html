@@ -4,6 +4,9 @@
 <meta charset="utf-8">
 <meta name="color-scheme" content="only light">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<script>/* Animations switch (set on the main page, shared by every page on this computer). "off" = calm; otherwise animations play even if the computer asks for less movement. */
+(function(){var off=false;try{off=localStorage.getItem('siteMotion')==='off'}catch(e){}document.documentElement.setAttribute('data-motion',off?'off':'on');
+var mm=window.matchMedia;if(!mm)return;window.matchMedia=function(q){if(/prefers-reduced-motion/.test(q)){var r=/:\s*reduce\b/.test(q)?off:!off;return{matches:r,media:q,onchange:null,addListener:function(){},removeListener:function(){},addEventListener:function(){},removeEventListener:function(){},dispatchEvent:function(){return false}}}return mm.call(window,q)}})();</script>
 <title>Lucky 7 and Lucky 70</title>
 <meta name="claude:search" content="Interactive Lucky 7 and Lucky 70 maths dice games for the classroom whiteboard, with seven levels from one dot die up to adding tens. Players take turns rolling dice, work out the total and cover a matching square on a 6 by 6 number grid; the first to cover three squares in a line wins. Like noughts and crosses or bingo with dice.">
 <link rel="stylesheet" href="../assets/fonts/fonts.css">
@@ -19,7 +22,7 @@
 body{margin:0;color:var(--ink);font:17px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip;min-height:100vh;background:radial-gradient(circle at 50% 0,var(--bg2),var(--bg) 70%)}
 button{font:inherit;cursor:pointer;color:inherit}
 button:focus-visible{outline:3px solid #ffd23f;outline-offset:3px}
-@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+:root[data-motion=off] *,:root[data-motion=off] *::before,:root[data-motion=off] *::after{animation:none!important;transition:none!important}
 </style>
 </head>
 <body>

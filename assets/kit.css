@@ -7,7 +7,7 @@ h1,h2,h3,.f{font-family:Fredoka,Nunito,sans-serif}
 button,input,select,textarea{font:inherit;color:inherit}
 button{cursor:pointer}
 :focus-visible{outline:3px solid var(--acc);outline-offset:3px}
-@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+:root[data-motion=off] *,:root[data-motion=off] *::before,:root[data-motion=off] *::after{animation:none!important;transition:none!important}
 
 .top{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;padding:12px max(3vw,14px);max-width:1500px;margin:0 auto}
 .top h1{margin:0;font-size:clamp(28px,3.6vw,44px);line-height:1.05}
