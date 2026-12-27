@@ -159,22 +159,30 @@ let nmMode=(()=>{try{return localStorage.getItem('groupNameMode')||'full'}catch(
 const show=n=>{if(nmMode!=='short')return n;const p=n.trim().split(/\s+/);return p.length>1?p[0]+' '+p[p.length-1][0].toUpperCase()+'.':p[0]};
 const esc=s=>s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const here=()=>names().filter(n=>!away.has(n));
+const today=()=>new Date().toDateString();
+function keepAway(){try{const a=JSON.parse(localStorage.getItem('groupAway')||'{}');const o=a.day===today()?a:{day:today(),classes:{}};o.classes[cur]=[...away];localStorage.setItem('groupAway',JSON.stringify(o))}catch(e){}}
+function loadAway(){away=new Set();try{const a=JSON.parse(localStorage.getItem('groupAway')||'{}');if(a.day===today()&&a.classes&&Array.isArray(a.classes[cur]))a.classes[cur].forEach(n=>{if(names().includes(n))away.add(n)})}catch(e){}}
 
 function renderList(){
   $('cls').innerHTML=Object.keys(data.classes).map(c=>`<option ${c===cur?'selected':''}>${esc(c)}</option>`).join('');
   $('list').innerHTML=names().map((n,i)=>`<span class="tag${away.has(n)?' away':''}"><button class="nm" data-i="${i}" aria-pressed="${away.has(n)}" title="Mark away">${esc(show(n))}</button><button class="x" data-x="${i}" aria-label="Remove ${esc(n)}">×</button></span>`).join('')||'<span class="hint">No names yet. Add some below.</span>';
   $('count').textContent=`${here().length} here${away.size?` · ${names().length-here().length} away`:''}`;
+  keepAway();
   preview();
 }
 function plan(){
   const m=here().length,k=Math.max(1,Math.floor(+$('n').value||1));
   if(!m)return null;
-  const g=mode==='count'?Math.min(k,m):Math.max(1,Math.floor(m/k));
-  return {m,g,min:Math.floor(m/g),max:Math.ceil(m/g)};
+  // people per group is a most: make enough groups that none is bigger, then share people out evenly
+  const g=mode==='count'?Math.min(k,m):Math.ceil(m/k);
+  return {m,g,k,min:Math.floor(m/g),max:Math.ceil(m/g)};
 }
 function preview(){
   const p=plan();
-  $('preview').textContent=!p?'Add some names to the class list first.':`${p.m} students → ${p.g} group${p.g>1?'s':''} of ${p.min===p.max?p.min:p.min+' or '+p.max}.`;
+  if(!p){$('preview').textContent='Add some names to the class list first.';return}
+  const big=p.m%p.g,small=p.g-big,plural=n=>n===1?'':'s';
+  const parts=p.min===p.max?`${p.g} group${plural(p.g)} of ${p.min}`:`${p.g} groups: ${big} of ${p.max} and ${small} of ${p.min}`;
+  $('preview').textContent=`${p.m} students → ${parts}`+(mode==='size'?` (no group bigger than ${p.k}).`:'.');
 }
 function shuffle(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
 function make(){
@@ -206,14 +214,15 @@ $('addBtn').addEventListener('click',()=>{
 });
 $('allHere').addEventListener('click',()=>{away.clear();renderList()});
 $('az').addEventListener('click',()=>{names().sort((a,b)=>a.localeCompare(b));save();renderList()});
-$('cls').addEventListener('change',()=>{cur=$('cls').value;away.clear();save();renderList()});
+$('cls').addEventListener('change',()=>{cur=$('cls').value;loadAway();save();renderList()});
 $('newCls').addEventListener('click',()=>{const n=ask('Name for the new class:','');if(!n)return;if(!data.classes[n])data.classes[n]=[];cur=n;away.clear();save();renderList()});
 $('renCls').addEventListener('click',()=>{const n=ask('New name for this class:',cur);if(!n||n===cur||data.classes[n])return;data.classes[n]=data.classes[cur];delete data.classes[cur];cur=n;save();renderList()});
 $('delCls').addEventListener('click',()=>{if(Object.keys(data.classes).length<2)return;if(window.confirm&&!confirm(`Delete the class “${cur}”?`))return;delete data.classes[cur];cur=Object.keys(data.classes)[0];away.clear();save();renderList()});
-document.querySelectorAll('[data-mode]').forEach(b=>b.addEventListener('click',()=>{mode=b.dataset.mode;document.querySelectorAll('[data-mode]').forEach(x=>x.setAttribute('aria-pressed',x===b));$('n').value=mode==='count'?5:4;preview()}));
-$('n').addEventListener('input',preview);
-$('dn').addEventListener('click',()=>{$('n').value=Math.max(1,(+$('n').value||1)-1);preview()});
-$('up').addEventListener('click',()=>{$('n').value=(+$('n').value||0)+1;preview()});
+function changed(){preview();if(last)make()}   // groups already showing are remade with the new setting (who is away is kept)
+document.querySelectorAll('[data-mode]').forEach(b=>b.addEventListener('click',()=>{if(mode===b.dataset.mode)return;mode=b.dataset.mode;document.querySelectorAll('[data-mode]').forEach(x=>x.setAttribute('aria-pressed',x===b));$('n').value=mode==='count'?5:4;try{localStorage.setItem('groupMode',mode)}catch(e){}changed()}));
+$('n').addEventListener('change',changed);$('n').addEventListener('input',preview);
+$('dn').addEventListener('click',()=>{$('n').value=Math.max(1,(+$('n').value||1)-1);changed()});
+$('up').addEventListener('click',()=>{$('n').value=(+$('n').value||0)+1;changed()});
 $('make').addEventListener('click',make);
 $('pickBtn').addEventListener('click',pick);
 $('copy').addEventListener('click',async()=>{if(!last)return;const t=last.map((g,i)=>`Group ${i+1}: ${g.map(show).join(', ')}`).join('\n');try{await navigator.clipboard.writeText(t);$('copy').textContent='Copied!'}catch(e){$('copy').textContent='Copy failed'}setTimeout(()=>$('copy').textContent='Copy groups',1500)});
@@ -253,7 +262,8 @@ $('wipe').addEventListener('click',()=>{if(window.confirm&&!confirm('Remove ever
   data={classes:{'My class':[]},current:'My class'};cur='My class';away.clear();try{localStorage.removeItem(KEY);localStorage.removeItem(OLD)}catch(e){}save();renderList();$('groups').innerHTML='<div class="empty">Your groups will appear here.</div>';last=null;$('copy').disabled=true;msg('All classes removed from this computer.')});
 function setNm(m){nmMode=m;try{localStorage.setItem('groupNameMode',m)}catch(e){}document.querySelectorAll('[data-nm]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.nm===m));renderList();if(last)$('groups').querySelectorAll('.g ul').forEach((ul,i)=>ul.innerHTML=last[i].map(n=>`<li>${esc(show(n))}</li>`).join(''))}
 $('nameSeg').addEventListener('click',e=>{const b=e.target.closest('[data-nm]');if(b)setNm(b.dataset.nm)});
-load();renderList();setNm(nmMode);
+load();loadAway();try{const md=localStorage.getItem('groupMode');if(md==='size'){mode='size';document.querySelectorAll('[data-mode]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.mode==='size'));$('n').value=4}}catch(e){}
+renderList();setNm(nmMode);
 }
 </script>
 </body>
