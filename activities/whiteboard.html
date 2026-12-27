@@ -59,6 +59,9 @@ button{cursor:pointer}
 .stamps canvas{width:100%;aspect-ratio:5/3;display:block}
 #stampDlg{max-height:92dvh;overflow:auto}
 .selbar[hidden]{display:none}
+.selbar .lay{display:inline-flex;gap:2px;background:#fff;border:2px solid #1e5bff;border-radius:999px;padding:2px;box-shadow:0 3px 8px rgba(0,0,0,.18)}
+.selbar .lay button{border:0;box-shadow:none;min-height:36px;padding:2px 10px}
+.selbar .lay button:hover{background:#e8efff}
 .selbar button{display:inline-flex;align-items:center;gap:6px;min-height:42px;padding:4px 14px;white-space:nowrap;border:2px solid #1e5bff;border-radius:999px;background:#fff;color:#1e5bff;font-weight:800;box-shadow:0 3px 8px rgba(0,0,0,.18)}
 
 .toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:#141414;color:#fff;font-weight:800;padding:10px 18px;border-radius:999px;box-shadow:0 6px 18px rgba(0,0,0,.3);opacity:0;pointer-events:none;transition:opacity .25s;z-index:30;text-align:center;max-width:92vw}
@@ -655,7 +658,7 @@ function placeSelBtn(){
   if(one&&one.t==='st'&&one.k==='dice')extra='<button data-a="roll">Roll</button>';
   if(one&&one.t==='st'&&one.k==='clock')extra='<button data-a="m-5">−5 min</button><button data-a="m5">+5 min</button><button data-a="h1">+1 hour</button>';
   if(one&&one.t==='txt')extra='<button data-a="edit">Edit text</button>';
-  d.innerHTML=extra+'<button data-a="copy" title="Make a copy">Copy</button><button data-a="del" title="Delete what is selected"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg>Delete</button>';
+  d.innerHTML=extra+'<span class="lay" role="group" aria-label="Layers"><button data-a="front" title="Bring to the front (on top of everything)"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><rect x="3" y="3" width="11" height="11" rx="2" stroke-dasharray="2.5 2.5"/><rect x="9" y="9" width="12" height="12" rx="2" fill="currentColor"/></svg>Front</button><button data-a="fwd" title="Bring forward one layer" aria-label="Forward one layer"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button><button data-a="bwd" title="Send back one layer" aria-label="Back one layer"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M12 5v14M6 13l6 6 6-6"/></svg></button><button data-a="back" title="Send to the back (under everything)"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><rect x="9" y="9" width="12" height="12" rx="2" stroke-dasharray="2.5 2.5"/><rect x="3" y="3" width="11" height="11" rx="2" fill="currentColor"/></svg>Back</button></span><button data-a="copy" title="Make a copy">Copy</button><button data-a="del" title="Delete what is selected"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg>Delete</button>';
   const b=selBox();d.hidden=false;const bw=d.offsetWidth,bh=d.offsetHeight;
   d.style.left=Math.max(4,Math.min(W-bw-4,b[0]))+'px';d.style.top=(b[3]+14+bh<H-4?b[3]+14:Math.max(4,b[1]-bh-48))+'px';
 }
@@ -809,6 +812,25 @@ $('txtDone').onclick=()=>closeEditor(true);
 $('undo').onclick=()=>{if(ed)closeEditor(true);if(!undoS.length)return;sel=new Set();redoS.push(page().items);page().items=undoS.pop();placeSelBtn();redrawInk();paint();changed()};
 $('redo').onclick=()=>{if(ed)closeEditor(true);if(!redoS.length)return;sel=new Set();undoS.push(page().items);page().items=redoS.pop();placeSelBtn();redrawInk();paint();changed()};
 $('clear').onclick=()=>{if(ed)closeEditor(false);if(!page().items.length)return;remember();page().items=[];sel=new Set();placeSelBtn();redrawInk();paint();changed();toast('Page cleared. Tap Undo to bring it back.')};
+/* layers: the order of items on the page is the order they are drawn, so moving them in the list moves them up or down */
+function overlaps(a,b,pad=2){return a[0]<=b[2]+pad&&a[2]>=b[0]-pad&&a[1]<=b[3]+pad&&a[3]>=b[1]-pad}
+function layer(how){
+  if(!sel.size)return;const items=page().items,picked=items.filter(s=>sel.has(s)),rest=items.filter(s=>!sel.has(s)),box=selBox();
+  let at;   // where in the unselected items the selection goes back in
+  if(how==='front')at=rest.length;
+  else if(how==='back')at=0;
+  else{
+    const idx=items.map((s,i)=>sel.has(s)?i:-1).filter(i=>i>=0),top=Math.max(...idx),low=Math.min(...idx);
+    const touches=s=>!sel.has(s)&&overlaps(bbox(s),box,(s.w||0)/2+2);
+    if(how==='fwd'){let k=-1;for(let i=top+1;i<items.length;i++)if(touches(items[i])){k=i;break}
+      if(k<0){toast('It is already on top of everything it touches.');return}at=rest.indexOf(items[k])+1}
+    else{let k=-1;for(let i=low-1;i>=0;i--)if(touches(items[i])){k=i;break}
+      if(k<0){toast('It is already under everything it touches.');return}at=rest.indexOf(items[k])}
+  }
+  const next=rest.slice(0,at).concat(picked,rest.slice(at));
+  if(next.every((s,i)=>s===items[i]))return;
+  remember();page().items=next;redrawInk();paint();changed();
+}
 function deleteSel(){if(sel.size)replaceSel(()=>null)}
 function copySel(){
   if(!sel.size)return;remember();const m={f:(x,y)=>[x+28,y+28],k:1,a:0},copies=page().items.filter(s=>sel.has(s)).map(s=>transformed(s,m));
@@ -818,6 +840,7 @@ let rolling=0;
 $('selBar').onclick=e=>{
   const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a,one=[...sel][0];
   if(a==='del')deleteSel();else if(a==='copy')copySel();
+  else if(a==='front'||a==='back'||a==='fwd'||a==='bwd')layer(a);
   else if(a==='edit')openEditor(one);
   else if(a==='m5'||a==='m-5'||a==='h1')replaceSel(s=>Object.assign({},s,{n:(((s.n||0)+(a==='h1'?60:a==='m5'?5:-5))%720+720)%720}));
   else if(a==='roll'&&!rolling){ // a quick tumble, then the new face
@@ -836,6 +859,8 @@ addEventListener('keydown',e=>{
   if(k==='z'&&!e.shiftKey){e.preventDefault();$('undo').click()}
   else if(k==='y'||(k==='z'&&e.shiftKey)){e.preventDefault();$('redo').click()}
   else if(k==='d'&&sel.size){e.preventDefault();copySel()}
+  else if((e.key===']'||e.key==='}')&&sel.size){e.preventDefault();layer(e.shiftKey?'front':'fwd')}
+  else if((e.key==='['||e.key==='{')&&sel.size){e.preventDefault();layer(e.shiftKey?'back':'bwd')}
 });
 
 /* ---------- stamps ---------- */
