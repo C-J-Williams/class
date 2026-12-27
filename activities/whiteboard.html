@@ -129,9 +129,9 @@ label.chk input{width:22px;height:22px}
 
   <div class="grp">
 
-    <input type="file" id="file" accept="image/*" hidden>
+    <input type="file" id="file" accept="image/*" multiple hidden>
     <button class="tb" id="moreBtn" title="More: open a saved picture, delete this page, full screen" aria-label="More"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2.2"/><circle cx="12" cy="12" r="2.2"/><circle cx="19" cy="12" r="2.2"/></svg></button>
-    <button class="tb" id="save" title="Save this page as a picture"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5"/><path d="M4 17v3h16v-3"/></svg><span class="lbl">Save</span></button>
+    <button class="tb" id="save" title="Save as pictures (one for each page)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5"/><path d="M4 17v3h16v-3"/></svg><span class="lbl">Save</span></button>
 
   </div>
 </div>
@@ -150,7 +150,8 @@ label.chk input{width:22px;height:22px}
 <div class="toast" id="toast" role="status"></div>
 
 <div class="menu" id="moreMenu" hidden role="menu">
-    <button role="menuitem" id="open" title="Open a saved picture to draw on"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 6h6l2 2h10v11H3z"/><path d="M12 17v-6M9 13l3-3 3 3" stroke-linecap="round"/></svg>Open a saved picture</button>
+    <button role="menuitem" id="saveOne" title="Save only the page you are on"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v10M8 9l4 4 4-4"/><rect x="5" y="16" width="14" height="5" rx="1"/></svg>Save this page only</button>
+<button role="menuitem" id="open" title="Open saved pictures (choose several to open several pages)"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 6h6l2 2h10v11H3z"/><path d="M12 17v-6M9 13l3-3 3 3" stroke-linecap="round"/></svg>Open saved pictures</button>
     <button role="menuitem" id="delPage" title="Delete this page"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h8l4 4v14H6z"/><path d="M9.5 11.5l5 5M14.5 11.5l-5 5"/></svg>Delete this page</button>
     <button role="menuitem" id="full" title="Full screen" aria-label="Full screen"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>Full screen</button>
 </div>
@@ -948,19 +949,41 @@ async function readDrawing(buf){
   return null;
 }
 
-$('save').onclick=()=>{
-  if(ed)closeEditor(true);
-  const c=document.createElement('canvas');c.width=Math.round(W*dpr);c.height=Math.round(H*dpr);
-  const x=c.getContext('2d');x.setTransform(dpr,0,0,dpr,0,0);drawPaper(x,W,H,page());x.setTransform(1,0,0,1,0,0);x.drawImage(cInk,0,0);
-  const d=new Date(),z=n=>String(n).padStart(2,'0');
-  const name=`whiteboard-${d.getFullYear()}-${z(d.getMonth()+1)}-${z(d.getDate())}-${z(d.getHours())}${z(d.getMinutes())}${book.pages.length>1?'-page-'+(book.cur+1):''}.png`;
-  const pg=page(),data={app:'whiteboard',v:1,w:W,h:H,paper:pg.paper,gap:pg.gap,theme:pg.theme,img:pg.img||null,items:pg.items};
-  c.toBlob(async b=>{
-    if(!b)return;let out=b;try{out=await addDrawing(b,data)}catch(e){out=b}
-    const a=document.createElement('a');a.href=URL.createObjectURL(out);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);
-    toast('Saved '+name+(out===b?'':' (can be edited when opened here)'));
-  },'image/png');
-};
+/* draw any page to a picture (the page itself, not just what is on screen) */
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+async function pageReady(pg){ // wait for opened pictures and fill shapes to load
+  for(let k=0;k<80;k++){
+    let ok=true;if(pg.img){const im=picture(pg.img);if(!(im.complete&&im.naturalWidth))ok=false}
+    for(const it of pg.items)if(it.t==='fill'&&!maskOf(it.m))ok=false;
+    if(ok)return;await sleep(50);
+  }
+}
+async function pageBlob(i,set){
+  const pg=book.pages[i];await pageReady(pg);
+  const c=document.createElement('canvas');c.width=Math.round(W*dpr);c.height=Math.round(H*dpr);const x=c.getContext('2d');x.setTransform(dpr,0,0,dpr,0,0);
+  const was=book.cur;book.cur=i;try{drawPaper(x,W,H,pg);for(const it of pg.items)drawItem(x,it)}finally{book.cur=was}
+  const data={app:'whiteboard',v:1,w:W,h:H,paper:pg.paper,gap:pg.gap,theme:pg.theme,img:pg.img||null,items:pg.items};if(set)data.set=set;
+  const b=await new Promise(r=>c.toBlob(r,'image/png'));if(!b)return null;
+  try{return await addDrawing(b,data)}catch(e){return b}
+}
+function download(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),8000)}
+let saving=false;
+async function savePages(all){
+  if(saving)return;if(ed)closeEditor(true);saving=true;
+  try{
+    const d=new Date(),z=n=>String(n).padStart(2,'0'),base=`whiteboard-${d.getFullYear()}-${z(d.getMonth()+1)}-${z(d.getDate())}-${z(d.getHours())}${z(d.getMinutes())}`;
+    const list=all?book.pages.map((_,i)=>i):[book.cur],n=book.pages.length,id=Math.random().toString(36).slice(2,10);
+    if(list.length>1)toast(`Saving ${list.length} pages…`);
+    for(const [k,i] of list.entries()){
+      const b=await pageBlob(i,list.length>1?{id,page:k+1,of:list.length}:null);if(!b)continue;
+      download(b,list.length>1?`${base}-page-${k+1}-of-${list.length}.png`:`${base}${n>1?'-page-'+(i+1):''}.png`);
+      if(k<list.length-1)await sleep(450);   // browsers block several downloads at the same instant
+    }
+    toast(list.length>1?`Saved ${list.length} pictures, one for each page. Open them all together to get every page back.`:'Saved the page as a picture (it can be edited when opened here).');
+  }finally{saving=false}
+}
+$('save').onclick=()=>savePages(true);
+$('saveOne').onclick=()=>savePages(false);
 
 /* ---------- pages ---------- */
 function go(i){if(ed)closeEditor(true);book.cur=Math.min(Math.max(0,i),book.pages.length-1);undoS=[];redoS=[];sel=new Set();drag=null;lasso=null;placeSelBtn();active.clear();drawPaper(xBg,W,H,page());redrawInk();paint();changed()}
@@ -987,29 +1010,49 @@ function putOnPage(ch,msgEmpty,msgNew){
   if(!empty){book.pages.splice(book.cur+1,0,newPage(pg));book.cur++}
   Object.assign(page(),ch);go(book.cur);toast(empty?msgEmpty:msgNew+' (page '+(book.cur+1)+').');
 }
+function pageFromSaved(saved){
+  const ok=(v,list)=>list.includes(v);
+  return{paper:ok(saved.paper,PAPERS.map(p=>p[0]))?saved.paper:'blank',gap:ok(saved.gap,GAPS.map(g=>g[0]))?saved.gap:'m',theme:THEMES[saved.theme]?saved.theme:'white',
+    img:typeof saved.img==='string'&&saved.img.startsWith('data:image/')?saved.img:undefined,items:tidy(saved.items)};
+}
+function pageFromPicture(f){ // any other picture: open it flat and draw on top
+  return new Promise(res=>{
+    const url=URL.createObjectURL(f),im=new Image();
+    im.onload=()=>{
+      // shrink big photos so the board can still be kept on this computer
+      const k=Math.min(1,2400/Math.max(im.naturalWidth,im.naturalHeight)),c=document.createElement('canvas');
+      c.width=Math.round(im.naturalWidth*k);c.height=Math.round(im.naturalHeight*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(url);
+      let src=c.toDataURL('image/png');if(src.length>1.5e6)src=c.toDataURL('image/jpeg',.88);
+      res({img:src,items:[],paper:'blank',gap:'m',theme:'white'});
+    };
+    im.onerror=()=>{URL.revokeObjectURL(url);res(null)};
+    im.src=url;
+  });
+}
 $('file').onchange=async()=>{
-  const f=$('file').files[0];$('file').value='';if(!f)return;
-  // a picture saved from this whiteboard: bring back the editable drawing
-  const saved=await f.arrayBuffer().then(readDrawing).catch(()=>null);
-  if(saved){
-    const ok=(v,list)=>list.includes(v);
-    putOnPage({paper:ok(saved.paper,PAPERS.map(p=>p[0]))?saved.paper:'blank',gap:ok(saved.gap,GAPS.map(g=>g[0]))?saved.gap:'m',theme:THEMES[saved.theme]?saved.theme:'white',
-      img:typeof saved.img==='string'&&saved.img.startsWith('data:image/')?saved.img:undefined,
-      items:tidy(saved.items)},
-      'Opened your whiteboard. Everything can be edited.','Opened your whiteboard on a new page. Everything can be edited');
-    return;
+  const files=[...$('file').files];$('file').value='';if(!files.length)return;
+  if(ed)closeEditor(true);
+  if(files.length===1){
+    const f=files[0],saved=await f.arrayBuffer().then(readDrawing).catch(()=>null);
+    if(saved){putOnPage(pageFromSaved(saved),'Opened your whiteboard. Everything can be edited.','Opened your whiteboard on a new page. Everything can be edited');return}
+    const pg=await pageFromPicture(f);if(!pg){toast('That file could not be opened as a picture.');return}
+    putOnPage(pg,'Opened as a picture. Draw on top of it.','Opened as a picture on a new page');return;
   }
-  // any other picture: open it flat and draw on top
-  const url=URL.createObjectURL(f),im=new Image();
-  im.onload=()=>{
-    // shrink big photos so the board can still be kept on this computer
-    const k=Math.min(1,2400/Math.max(im.naturalWidth,im.naturalHeight)),c=document.createElement('canvas');
-    c.width=Math.round(im.naturalWidth*k);c.height=Math.round(im.naturalHeight*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(url);
-    let src=c.toDataURL('image/png');if(src.length>1.5e6)src=c.toDataURL('image/jpeg',.88);
-    putOnPage({img:src,items:[],paper:'blank'},'Opened as a picture. Draw on top of it.','Opened as a picture on a new page');
-  };
-  im.onerror=()=>{URL.revokeObjectURL(url);toast('That file could not be opened as a picture.')};
-  im.src=url;
+  // several pictures at once: put the pages back in order
+  toast(`Opening ${files.length} pictures…`);
+  const got=[];
+  for(const f of files){
+    const saved=await f.arrayBuffer().then(readDrawing).catch(()=>null);
+    const pg=saved?pageFromSaved(saved):await pageFromPicture(f);
+    if(pg)got.push({pg,name:f.name,set:saved&&saved.set&&typeof saved.set.id==='string'?saved.set:null,editable:!!saved});
+  }
+  if(!got.length){toast('Those files could not be opened as pictures.');return}
+  got.sort((a,b)=>a.set&&b.set&&a.set.id===b.set.id?(+a.set.page||0)-(+b.set.page||0):a.name.localeCompare(b.name,undefined,{numeric:true}));
+  const cur=page(),empty=!cur.items.length&&!cur.img&&book.pages.length===1;
+  const at=empty?0:book.cur+1;book.pages.splice(at,empty?1:0,...got.map(g=>Object.assign(newPage(),g.pg)));
+  go(at);
+  const flat=got.filter(g=>!g.editable).length;
+  toast(`Opened ${got.length} pages (pages ${at+1} to ${at+got.length}).`+(flat?` ${flat} opened as plain pictures to draw on.`:' Everything can be edited.'));
 };
 
 $('addPage').onclick=()=>{book.pages.splice(book.cur+1,0,newPage(page()));go(book.cur+1);toast('New page '+(book.cur+1))};
