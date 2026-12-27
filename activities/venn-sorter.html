@@ -44,7 +44,7 @@ main{flex:1;display:grid;grid-template-columns:minmax(120px,1fr) auto minmax(120
 .lab.hidden>*:not(.sw){visibility:hidden}
 .lab.hidden::after{content:"?";position:absolute;inset:0;display:grid;place-items:center;font:700 clamp(18px,2.6cqw,34px) Fredoka,sans-serif}
 
-.item{position:relative;background:var(--card);color:#141414;border:3px solid var(--edge);border-radius:12px;padding:6px 12px;font:600 clamp(17px,1.6vw,24px)/1.15 Fredoka,sans-serif;touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab;box-shadow:0 4px 0 rgba(0,0,0,.35);display:flex;flex-direction:column;align-items:center;gap:2px;text-align:center}
+.item{position:relative;background:var(--card);color:#141414;border:3px solid var(--edge);border-radius:12px;padding:6px 12px;font:600 clamp(17px,1.6vw,24px)/1.15 Fredoka,sans-serif;touch-action:none;user-select:none;-webkit-user-select:none;cursor:var(--hand);box-shadow:0 4px 0 rgba(0,0,0,.35);display:flex;flex-direction:column;align-items:center;gap:2px;text-align:center}
 .item img{width:clamp(64px,6.5vw,104px);height:clamp(64px,6.5vw,104px);object-fit:contain;display:block;pointer-events:none}
 .item.pic{padding:4px}
 .item.sel{outline:4px solid var(--acc);outline-offset:2px}
@@ -98,6 +98,10 @@ dialog .btn.sm{min-height:38px;padding:4px 10px;font-size:14px}
 .x{border:0;background:transparent;font-size:22px;font-weight:800;width:40px;height:40px;border-radius:10px;color:#a33}
 .x:hover{background:#f3d4d4}
 .dbar{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;margin-top:10px}
+
+/* our own hand pointers (some computers draw the built-in hand all white, so it vanished) */
+:root{--hand:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'><g stroke='%23fff' stroke-width='7.4' stroke-linecap='round' stroke-linejoin='round' fill='%23fff'><path d='M11 10v6.5M14.8 6.5v10M18.6 7v9.5M22.4 10v6.5 M6.8 15.2l4.2 5.6' fill='none'/><rect x='9' y='14.5' width='16' height='13' rx='5.5'/></g><g stroke='%23141414' stroke-width='4.6' stroke-linecap='round' stroke-linejoin='round' fill='%23141414'><path d='M11 10v6.5M14.8 6.5v10M18.6 7v9.5M22.4 10v6.5 M6.8 15.2l4.2 5.6' fill='none'/><rect x='9' y='14.5' width='16' height='13' rx='5.5'/></g><g stroke='%23fff' stroke-width='2' stroke-linecap='round' fill='none'><path d='M11 10v6.5M14.8 6.5v10M18.6 7v9.5M22.4 10v6.5 M6.8 15.2l4.2 5.6'/></g><rect x='9.6' y='15.1' width='14.8' height='11.8' rx='4.9' fill='%23fff'/><path d='M12.9 15.1v2.4M16.7 15.1v2.4M20.5 15.1v2.4' stroke='%23141414' stroke-width='1.2' stroke-linecap='round'/></svg>") 16 14, grab;--fist:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'><g stroke='%23fff' stroke-width='7.4' stroke-linecap='round' stroke-linejoin='round' fill='%23fff'><path d='M11.6 14.5v2M15.2 13.5v3M18.8 13.5v3M22.4 14.5v2 M8 17.5l3 3.5' fill='none'/><rect x='9.5' y='14.5' width='15.5' height='12.5' rx='5'/></g><g stroke='%23141414' stroke-width='4.6' stroke-linecap='round' stroke-linejoin='round' fill='%23141414'><path d='M11.6 14.5v2M15.2 13.5v3M18.8 13.5v3M22.4 14.5v2 M8 17.5l3 3.5' fill='none'/><rect x='9.5' y='14.5' width='15.5' height='12.5' rx='5'/></g><g stroke='%23fff' stroke-width='2' stroke-linecap='round' fill='none'><path d='M11.6 14.5v2M15.2 13.5v3M18.8 13.5v3M22.4 14.5v2 M8 17.5l3 3.5'/></g><rect x='10.1' y='15.1' width='14.3' height='11.3' rx='4.4' fill='%23fff'/><path d='M12.9 15.1v2.4M16.7 15.1v2.4M20.5 15.1v2.4' stroke='%23141414' stroke-width='1.2' stroke-linecap='round'/></svg>") 16 16, grabbing}
+body.dragging,body.dragging *{cursor:var(--fist)!important}
 </style>
 </head>
 <body>
@@ -249,14 +253,14 @@ document.addEventListener('pointerdown',e=>{
 document.addEventListener('pointermove',e=>{
   if(!drag)return;
   if(!drag.moved&&Math.hypot(e.clientX-drag.sx,e.clientY-drag.sy)<8)return;
-  if(!drag.moved){drag.moved=true;const g=drag.el.cloneNode(true);g.classList.add('ghost');g.classList.remove('sel','ok','bad');g.style.cssText=`width:${drag.w}px;height:${drag.h}px;left:0;top:0;font-size:${getComputedStyle(drag.el).fontSize}`;document.body.appendChild(g);drag.ghost=g;drag.el.style.opacity='.25'}
+  if(!drag.moved){drag.moved=true;document.body.classList.add('dragging');const g=drag.el.cloneNode(true);g.classList.add('ghost');g.classList.remove('sel','ok','bad');g.style.cssText=`width:${drag.w}px;height:${drag.h}px;left:0;top:0;font-size:${getComputedStyle(drag.el).fontSize}`;document.body.appendChild(g);drag.ghost=g;drag.el.style.opacity='.25'}
   const x=e.clientX-drag.dx,y=e.clientY-drag.dy;drag.ghost.style.left=x-drag.w/2+'px';drag.ghost.style.top=y-drag.h/2+'px';
   drag.ghost.style.display='none';const t=document.elementFromPoint(x,y)?.closest('.venn,.pile');drag.ghost.style.display='';
   if(t!==drag.over){drag.over?.classList.remove('over');t?.classList.add('over');drag.over=t}
 });
 function endDrag(e,cancel){
   if(!drag)return;const d=drag;drag=null;
-  d.ghost?.remove();d.el.style.opacity='';d.over?.classList.remove('over');
+  d.ghost?.remove();d.el.style.opacity='';document.body.classList.remove('dragging');d.over?.classList.remove('over');
   if(!d.moved){if(!cancel){sel=sel===d.id?null:d.id;render()}return}
   if(cancel||!d.over)return;
   if(d.over.classList.contains('venn'))place(d.id,vennPoint(e.clientX-d.dx,e.clientY-d.dy));
