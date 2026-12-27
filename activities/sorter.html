@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Item Sorter</title>
-<meta name="description" content="Drag words or pictures into the right groups, then check, reset or solve. Includes parts of speech, animals, maths operations, technology, landforms and states of matter, and you can make your own sorts.">
+<meta name="description" content="Drag words or pictures into the right groups, then check, reset or solve. Make your own sorts with words and pictures and save them as files. Includes parts of speech, animals, maths operations, technology, landforms and states of matter, and you can make your own sorts.">
 <link rel="stylesheet" href="../assets/fonts/fonts.css">
 <style>
 /* VOICE: bright classroom sorting mat; clear labels, chunky cards.
@@ -48,14 +48,17 @@ main{max-width:1500px;margin:0 auto;padding:0 max(3vw,14px) 30px;display:grid;ga
 .trays{display:grid;grid-template-columns:repeat(var(--n,4),minmax(0,1fr));gap:12px}
 .tray{background:var(--tray);border:3px solid rgba(255,255,255,.6);border-radius:18px;min-height:clamp(150px,26vh,300px);display:flex;flex-direction:column;transition:background .15s,border-color .15s}
 .tray h2{margin:0;padding:8px 12px;font-size:clamp(18px,2vw,24px);border-radius:14px 14px 0 0;color:#141414;text-align:center}
-.tray .in{flex:1;display:flex;flex-wrap:wrap;align-content:flex-start;gap:8px;padding:10px}
+.tray .in{flex:1;display:flex;flex-wrap:wrap;align-content:flex-start;align-items:flex-start;gap:8px;padding:10px}
 .tray.over,.tray.target{background:rgba(255,210,63,.25);border-color:var(--acc)}
-.pile{min-height:120px;border:3px dashed rgba(255,255,255,.55);border-radius:18px;padding:12px;display:flex;flex-wrap:wrap;gap:10px;justify-content:center;align-content:flex-start}
+.pile{min-height:120px;border:3px dashed rgba(255,255,255,.55);border-radius:18px;padding:12px;display:flex;flex-wrap:wrap;gap:10px;justify-content:center;align-content:flex-start;align-items:flex-start}
 .pile.over,.pile.target{border-color:var(--acc);background:rgba(255,210,63,.12)}
 .pile:empty::before{content:"All sorted! Press Check to see how you went.";color:rgba(255,255,255,.75);font-weight:700;align-self:center}
 .item{position:relative;background:var(--card);color:#141414;border:3px solid var(--edge);border-radius:12px;padding:8px 14px;font:600 clamp(18px,1.8vw,24px)/1.2 Fredoka,sans-serif;touch-action:none;user-select:none;-webkit-user-select:none;cursor:var(--hand);box-shadow:0 4px 0 rgba(0,0,0,.35)}
 .item.img{padding:4px;width:clamp(80px,9vw,120px);aspect-ratio:1}
 .item.img img{width:100%;height:100%;object-fit:contain;display:block;pointer-events:none}
+.item.img.cap{aspect-ratio:auto;display:flex;flex-direction:column;align-items:center;gap:2px;padding:4px 6px}
+.item.img.cap img{width:100%;height:auto;aspect-ratio:1;flex:none}
+.item.img.cap span{font-size:clamp(15px,1.4vw,20px);line-height:1.1;text-align:center}
 .item.sel{outline:4px solid var(--acc);outline-offset:2px}
 .item.ok{border-color:var(--ok);box-shadow:0 4px 0 var(--ok)}
 .item.bad{border-color:var(--bad);box-shadow:0 4px 0 var(--bad)}
@@ -85,12 +88,27 @@ main{max-width:1500px;margin:0 auto;padding:0 max(3vw,14px) 30px;display:grid;ga
 </main>
 
 <style>
-dialog{border:3px solid var(--edge);border-radius:22px;background:#fffdf8;color:#141414;padding:20px;width:min(640px,94vw)}
+dialog{border:3px solid var(--edge);border-radius:22px;background:#fffdf8;color:#141414;padding:18px;width:min(860px,96vw);max-height:94dvh;overflow:auto}
 dialog::backdrop{background:rgba(0,0,0,.55)}
 dialog h2{margin:0 0 6px}
-dialog label{display:block;font-weight:800;margin:10px 0 4px}
-dialog input,dialog textarea{width:100%;border:3px solid var(--edge);border-radius:12px;padding:8px 10px}
-dialog textarea{min-height:180px;font-family:Nunito,sans-serif}
+dialog label.l{display:block;font-weight:800;margin:8px 0 4px}
+dialog h3{margin:14px 0 6px;font-size:18px;font-family:Fredoka,sans-serif}
+dialog input[type=text],dialog textarea{width:100%;border:3px solid var(--edge);border-radius:12px;padding:7px 10px;background:#fff;color:#141414}
+dialog textarea{min-height:70px;font-family:Nunito,sans-serif}
+dialog .btn.sm{min-height:38px;padding:4px 10px;font-size:14px}
+.dbar{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;margin-top:10px}
+.row{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;gap:8px;align-items:center;padding:6px;border-radius:12px;background:#f5efe2;margin-bottom:6px}
+.row.g{grid-template-columns:auto minmax(0,1fr) auto}
+.row .pic{width:52px;height:52px;border:2px dashed #b9ab92;border-radius:10px;display:grid;place-items:center;background:#fff;overflow:hidden;cursor:pointer;font-size:12px;font-weight:800;color:#7a6c55;text-align:center;line-height:1.1;padding:0}
+.row .pic img{width:100%;height:100%;object-fit:contain}
+.ticks{display:flex;gap:4px;flex-wrap:wrap;max-width:46vw}
+.ticks label{display:inline-flex;align-items:center;gap:4px;font-weight:800;font-size:14px;padding:4px 8px;border-radius:10px;border:2px solid #d8ccb5;background:#fff;cursor:pointer;white-space:nowrap;margin:0}
+.ticks label:has(input:checked){border-color:#141414;background:#fff6c7}
+.ticks input{width:16px;height:16px;margin:0}
+.ticks .dot{width:12px;height:12px;border-radius:50%;border:1.5px solid #141414;display:inline-block}
+.row.need{outline:3px solid var(--bad);outline-offset:-3px}
+.x{border:0;background:transparent;font-size:22px;font-weight:800;width:40px;height:40px;border-radius:10px;color:#a33}
+.x:hover{background:#f3d4d4}
 dialog .help{font-size:14px;color:#5d554b;margin:4px 0 0}
 dialog .err{color:var(--bad);font-weight:800;min-height:1.3em}
 dialog .btn{box-shadow:0 4px 0 #c9bca5;background:#efe7d8}
@@ -98,21 +116,34 @@ dialog .btn.main{background:var(--acc);box-shadow:0 4px 0 #b89300}
 .credit{max-width:1500px;margin:0 auto;padding:0 max(3vw,14px) 20px;font-size:13px;color:rgba(255,255,255,.7)}
 .credit a{color:inherit}
 </style>
-<dialog id="dlg">
+<dialog id="dlg" aria-labelledby="dTitle">
   <form method="dialog" id="form">
-    <h2>Make your own sort</h2>
-    <label for="mTitle">Title</label>
-    <input id="mTitle" placeholder="Living and non-living">
-    <label for="mBody">Groups and cards</label>
-    <textarea id="mBody" placeholder="Living: tree, dog, mushroom, person&#10;Non-living: rock, chair, cloud, water"></textarea>
-    <p class="help">One group per line: the group name, a colon, then the cards separated by commas. Up to 8 groups.</p>
+    <h2 id="dTitle">Make your own sort</h2>
+    <label class="l" for="mTitle">Title</label>
+    <input type="text" id="mTitle" placeholder="Living and non-living">
+    <h3>Groups</h3>
+    <div id="mGroups"></div>
+    <div class="dbar" style="justify-content:flex-start"><button type="button" class="btn sm" id="mAddGroup">+ Add a group</button></div>
+    <h3>Cards</h3>
+    <p class="help" style="margin-bottom:6px">Give each card words, a picture or both, then choose the group it belongs in.</p>
+    <div id="mItems"></div>
+    <div class="dbar" style="justify-content:flex-start;margin-top:4px">
+      <button type="button" class="btn sm" id="mAdd">+ Add a card</button>
+      <button type="button" class="btn sm" id="mAddPics">+ Add picture cards</button>
+      <input type="file" id="mPicsFile" accept="image/*" multiple hidden>
+    </div>
+    <label class="l" for="mList">Quick add: type several word cards</label>
+    <textarea id="mList" placeholder="cat, dog, snake, table&#10;or a group at a time:  Living: tree, dog, mushroom"></textarea>
+    <p class="help">Words separated by commas become cards for you to put in groups. Start a line with a group name and a colon to put those cards straight into that group (it is added if it is new).</p>
+    <div class="dbar" style="justify-content:flex-start"><button type="button" class="btn sm" id="mListAdd">Add these as cards</button></div>
     <div class="err" id="mErr"></div>
-    <div class="bar" style="justify-content:flex-end">
+    <div class="dbar">
       <button class="btn" value="cancel" formnovalidate>Cancel</button>
       <button class="btn" type="button" id="del" hidden>Delete</button>
       <button class="btn" type="button" id="dl">Save as file</button>
       <button class="btn main" value="ok">Use this sort</button>
     </div>
+    <input type="file" id="mPicFile" accept="image/*" hidden>
   </form>
 </dialog>
 <p class="credit">Animal pictures: stickers by Prosymbols Premium, Surfsup.Vector, Stickers and Park Jisun from <a href="https://www.flaticon.com/">Flaticon</a>.</p>
@@ -132,7 +163,7 @@ const BUILT=[
 ].map(a=>({title:a.title,categories:a.categories,items:a.items.map(([c,ans,img])=>img?{type:'image',content:A+c+'.webp',alt:c,answer:ans}:{type:'text',content:c,answer:ans})}));
 const HUES=['#ffd23f','#7fe0a0','#8fc8ff','#ffb08a','#e2a8ff','#9ff0ee','#ffc2df','#d8f08a'];
 const KEY='itemSorterCustom';
-const store={get(){try{return JSON.parse(localStorage.getItem(KEY))||[]}catch(e){return []}},set(v){try{localStorage.setItem(KEY,JSON.stringify(v))}catch(e){}}};
+const store={get(){try{return JSON.parse(localStorage.getItem(KEY))||[]}catch(e){return []}},set(v){try{localStorage.setItem(KEY,JSON.stringify(v));return true}catch(e){return false}}};
 let act=null,items=[],sel=null,custom=store.get(),fileAct=null,editing=-1;
 
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -153,8 +184,9 @@ function load(d){
 }
 function itemHTML(it){
   const cls=['item'];if(it.type==='image')cls.push('img');if(sel===it.id)cls.push('sel');if(it.mark)cls.push(it.mark);
-  const body=it.type==='image'?`<img src="${esc(it.content)}" alt="${esc(it.alt||'picture')}" draggable="false">`:esc(it.content);
-  return `<div class="${cls.join(' ')}" data-id="${it.id}" tabindex="0" role="button" aria-label="${esc(it.type==='image'?(it.alt||'picture'):it.content)}">${body}</div>`;
+  if(it.type==='image'&&it.text)cls.push('cap');
+  const body=it.type==='image'?`<img src="${esc(it.content)}" alt="${esc(it.alt||it.text||'picture')}" draggable="false">${it.text?`<span>${esc(it.text)}</span>`:''}`:esc(it.content);
+  return `<div class="${cls.join(' ')}" data-id="${it.id}" tabindex="0" role="button" aria-label="${esc(it.type==='image'?(it.text||it.alt||'picture'):it.content)}">${body}</div>`;
 }
 function render(){
   $('pile').innerHTML=items.filter(it=>it.at<0).map(itemHTML).join('');
@@ -216,35 +248,86 @@ $('file').addEventListener('change',async e=>{
   e.target.value='';
 });
 
-/* make your own */
-function toText(d){return d.categories.map(c=>`${c}: ${d.items.filter(i=>i.answer===c&&i.type!=='image').map(i=>i.content).join(', ')}`).join('\n')}
-function parse(){
-  const title=$('mTitle').value.trim()||'My sort',cats=[],its=[];
-  for(const line of $('mBody').value.split('\n')){
-    if(!line.trim())continue;const k=line.indexOf(':');if(k<1)return {err:`Add a colon after the group name: “${line.trim().slice(0,30)}”`};
-    const c=line.slice(0,k).trim();cats.push(c);line.slice(k+1).split(',').map(s=>s.trim()).filter(Boolean).forEach(s=>its.push({type:'text',content:s,answer:c}));
-  }
-  if(cats.length<2)return {err:'Add at least two groups, one per line.'};
-  if(cats.length>8)return {err:'Use 8 groups or fewer.'};
-  if(!its.length)return {err:'Add some cards after the colons.'};
-  return {title,categories:cats,items:its};
+/* make your own: groups, then cards with words and/or a picture, each put in a group */
+let draft=null,picFor=null;
+function shrink(file,max=320){ // pictures are made small so sorts stay quick to save and share
+  return new Promise(res=>{const u=URL.createObjectURL(file),im=new Image();
+    im.onload=()=>{const k=Math.min(1,max/Math.max(im.naturalWidth,im.naturalHeight)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(im.naturalWidth*k));c.height=Math.max(1,Math.round(im.naturalHeight*k));
+      const x=c.getContext('2d');x.drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);
+      let alpha=false;try{const d=x.getImageData(0,0,c.width,c.height).data;for(let i=3;i<d.length;i+=16)if(d[i]<250){alpha=true;break}}catch(e){}
+      res(alpha?c.toDataURL('image/png'):c.toDataURL('image/jpeg',.85))};
+    im.onerror=()=>{URL.revokeObjectURL(u);res(null)};im.src=u});
 }
-$('make').addEventListener('click',()=>{
-  const v=$('pick').value;editing=v[0]==='c'?+v.slice(1):-1;
-  $('mTitle').value=editing>=0?custom[editing].title:'';$('mBody').value=editing>=0?toText(custom[editing]):'';
-  $('del').hidden=editing<0;$('mErr').textContent='';$('dlg').showModal();
+async function toData(src){ // ready-made pictures are copied into the sort so a saved file works anywhere
+  if(!src||src.startsWith('data:'))return src;
+  try{const b=await (await fetch(src)).blob();return await new Promise(r=>{const fr=new FileReader();fr.onload=()=>r(fr.result);fr.readAsDataURL(b)})}catch(e){return src}
+}
+const picBtn=(img,what)=>`<button type="button" class="pic" data-pic="${what}" title="Add or change the picture">${img?`<img src="${esc(img)}" alt="">`:'+ picture'}</button>`;
+function toDraft(d){return{title:d.title,groups:d.categories.slice(),items:d.items.map(it=>it.type==='image'?{img:it.content,text:it.text||'',g:d.categories.indexOf(it.answer)}:{text:String(it.content),g:d.categories.indexOf(it.answer)})}}
+function drawDraft(){
+  $('mGroups').innerHTML=draft.groups.map((g,i)=>`<div class="row g"><span style="width:22px;height:22px;border-radius:6px;background:${HUES[i%HUES.length]};border:2px solid #141414"></span><input type="text" data-gt="${i}" value="${esc(g)}" placeholder="Group ${i+1}, e.g. ${['Living','Non-living','Mammal','Bird'][i]||'Another group'}" aria-label="Group ${i+1} name">${draft.groups.length>2?`<button type="button" class="x" data-gdel="${i}" title="Remove this group" aria-label="Remove group ${i+1}">×</button>`:'<span></span>'}</div>`).join('');
+  $('mAddGroup').hidden=draft.groups.length>=8;
+  $('mItems').innerHTML=draft.items.map((it,j)=>`<div class="row" data-row="${j}">${picBtn(it.img,'i'+j)}<input type="text" data-it="${j}" value="${esc(it.text||'')}" placeholder="Words (optional with a picture)" aria-label="Card ${j+1} words"><div class="ticks" role="radiogroup" aria-label="Group for card ${j+1}">${draft.groups.map((g,i)=>`<label><input type="radio" name="g${j}" data-pick="${j}:${i}"${it.g===i?' checked':''}><span class="dot" style="background:${HUES[i%HUES.length]}"></span>${esc((g||'Group '+(i+1)).slice(0,16))}</label>`).join('')}</div><button type="button" class="x" data-del="${j}" title="Remove this card" aria-label="Remove card ${j+1}">×</button></div>`).join('')||'<p class="help">No cards yet.</p>';
+}
+function readDraft(){
+  $('mGroups').querySelectorAll('[data-gt]').forEach(i=>draft.groups[+i.dataset.gt]=i.value.trim());
+  $('mItems').querySelectorAll('[data-it]').forEach(i=>draft.items[+i.dataset.it].text=i.value.trim());
+  draft.title=$('mTitle').value.trim();
+}
+function openEditor(d){
+  draft=d?toDraft(d):{title:'',groups:['',''],items:[{text:'',g:-1},{text:'',g:-1},{text:'',g:-1}]};
+  $('mTitle').value=draft.title||'';$('del').hidden=editing<0;$('mErr').textContent='';$('mList').value='';
+  $('dTitle').textContent=editing>=0?'Edit your sort':'Make your own sort';
+  drawDraft();$('dlg').showModal();
+}
+$('make').addEventListener('click',()=>{const v=$('pick').value;editing=v[0]==='c'?+v.slice(1):-1;openEditor(editing>=0?custom[editing]:null)});
+$('mAddGroup').onclick=()=>{readDraft();if(draft.groups.length<8)draft.groups.push('');drawDraft();$('mGroups').querySelector('.row:last-child input')?.focus()};
+$('mAdd').onclick=()=>{readDraft();draft.items.push({text:'',g:-1});drawDraft();$('mItems').querySelector('.row:last-child input[type=text]')?.focus()};
+$('mListAdd').onclick=()=>{
+  readDraft();draft.items=draft.items.filter(it=>it.text||it.img);
+  for(const line of $('mList').value.split('\n')){
+    if(!line.trim())continue;let g=-1,rest=line;const k=line.indexOf(':');
+    if(k>0){const name=line.slice(0,k).trim();g=draft.groups.findIndex(x=>x.toLowerCase()===name.toLowerCase());
+      if(g<0){const empty=draft.groups.findIndex(x=>!x);if(empty>=0){draft.groups[empty]=name;g=empty}else if(draft.groups.length<8){draft.groups.push(name);g=draft.groups.length-1}}rest=line.slice(k+1)}
+    rest.split(',').map(s=>s.trim()).filter(Boolean).forEach(w=>draft.items.push({text:w,g}));
+  }
+  $('mList').value='';drawDraft();
+};
+$('mAddPics').onclick=()=>$('mPicsFile').click();
+$('mPicsFile').onchange=async e=>{const fs=[...e.target.files];e.target.value='';if(!fs.length)return;readDraft();draft.items=draft.items.filter(it=>it.text||it.img);
+  for(const f of fs){const img=await shrink(f);if(img)draft.items.push({img,text:'',g:-1})}drawDraft()};
+$('dlg').addEventListener('click',e=>{
+  const p=e.target.closest('[data-pic]');if(p){readDraft();picFor=p.dataset.pic;$('mPicFile').click();return}
+  const d=e.target.closest('[data-del]');if(d){readDraft();draft.items.splice(+d.dataset.del,1);drawDraft();return}
+  const gd=e.target.closest('[data-gdel]');if(gd){readDraft();const i=+gd.dataset.gdel;draft.groups.splice(i,1);draft.items.forEach(it=>{if(it.g===i)it.g=-1;else if(it.g>i)it.g--});drawDraft();return}
 });
+$('dlg').addEventListener('change',e=>{const t=e.target.closest('[data-pick]');if(!t)return;const [j,i]=t.dataset.pick.split(':').map(Number);draft.items[j].g=i;$('mItems').querySelector(`[data-row="${j}"]`)?.classList.remove('need')});
+$('mPicFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f||!picFor)return;const img=await shrink(f);if(!img)return;draft.items[+picFor.slice(1)].img=img;picFor=null;drawDraft()};
+function finished(){
+  readDraft();
+  const groups=draft.groups.map(g=>g.trim());
+  if(groups.some(g=>!g))return{err:'Give every group a name (or remove the empty one).'};
+  if(new Set(groups.map(g=>g.toLowerCase())).size!==groups.length)return{err:'Two groups have the same name.'};
+  const used=draft.items.filter(it=>it.text||it.img);
+  if(used.length<2)return{err:'Add at least two cards.'};
+  const missing=draft.items.map((it,j)=>(it.text||it.img)&&!(it.g>=0&&it.g<groups.length)?j:-1).filter(j=>j>=0);
+  if(missing.length){missing.forEach(j=>$('mItems').querySelector(`[data-row="${j}"]`)?.classList.add('need'));$('mItems').querySelector('.need')?.scrollIntoView({block:'center'});return{err:`Choose a group for ${missing.length===1?'the card marked in red':'the '+missing.length+' cards marked in red'}.`}}
+  if(used.length>60)return{err:'Use 60 cards or fewer so they all fit.'};
+  return{title:draft.title||'My sort',categories:groups,items:used.map(it=>it.img?Object.assign({type:'image',content:it.img,answer:groups[it.g]},it.text?{text:it.text,alt:it.text}:{}):{type:'text',content:it.text,answer:groups[it.g]})};
+}
 $('form').addEventListener('submit',e=>{
   if(e.submitter&&e.submitter.value==='cancel')return;
-  const d=parse();if(d.err){e.preventDefault();$('mErr').textContent=d.err;return}
+  const d=finished();if(d.err){e.preventDefault();$('mErr').textContent=d.err;return}
   if(editing>=0)custom[editing]=d;else{custom.push(d);editing=custom.length-1}
-  store.set(custom);fillPick('c'+editing);load(d);
+  if(!store.set(custom))$('score').textContent='Too many pictures to keep on this computer. Use Save as file to keep this sort.';
+  fillPick('c'+editing);try{localStorage.setItem(KEY+'Last','c'+editing)}catch(err){}load(d);
 });
 $('del').addEventListener('click',()=>{if(editing<0)return;custom.splice(editing,1);store.set(custom);$('dlg').close();fillPick('b0');load(BUILT[0])});
-$('dl').addEventListener('click',()=>{
-  const d=parse();if(d.err){$('mErr').textContent=d.err;return}
-  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(d,null,2)],{type:'application/json'}));
-  a.download=d.title.replace(/[^\w\- ]+/g,'').trim().replace(/\s+/g,'_').toLowerCase()+'.json';document.body.appendChild(a);a.click();a.remove();
+$('dl').addEventListener('click',async()=>{
+  const d=finished();if(d.err){$('mErr').textContent=d.err;return}
+  for(const it of d.items)if(it.type==='image')it.content=await toData(it.content);
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(d)],{type:'application/json'}));
+  a.download=(d.title.replace(/[^\w\- ]+/g,'').trim().replace(/\s+/g,'_').toLowerCase()||'my_sort')+'.json';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000);
 });
 
 fillPick();
