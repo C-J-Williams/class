@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Jackpot</title>
+<meta name="description" content="Jackpot: roll two dice and flip down number tiles that add up to the total. Flip them all to spell JACKPOT.">
+<link rel="stylesheet" href="../assets/fonts/fonts.css">
+<link rel="stylesheet" href="../assets/kit.css">
+<style>
+/* VOICE: a wooden games box on the table; warm, tactile, a little bit casino.
+   IDEA: the original Jackpot box: nine tiles in the top tray, two dice on green felt.
+   PICTURE: the tiles flip forward like real wooden flaps and the letters spell ✱JACKPOT✱. */
+:root{--bg:light-dark(#f6ead2,#1c140b);--acc:#2f7d32;--acc2:#ffd23f}
+.stage{position:relative;width:min(100%,calc((100dvh - 118px)*911/813));aspect-ratio:911/813;margin:0 auto;background:url(../assets/jackpot/box.webp) center/100% 100% no-repeat;border-radius:2.2%;box-shadow:0 10px 24px rgba(0,0,0,.35);container-type:inline-size;user-select:none;-webkit-user-select:none}
+/* top tray: the nine tiles */
+.tray{position:absolute;left:9.6%;right:9.6%;top:9.6%;height:21%;display:grid;grid-template-columns:repeat(9,1fr);gap:1.2%;perspective:60cqw}
+.tile{position:relative;border:0;padding:0;background:none;transform-style:preserve-3d;transform-origin:50% 50%;transition:transform .5s cubic-bezier(.3,1.25,.5,1);cursor:pointer;-webkit-tap-highlight-color:transparent}
+.tile:disabled{cursor:default}
+.tile .f,.tile .b{position:absolute;inset:0;display:grid;place-items:center;border-radius:12%/6%;backface-visibility:hidden;-webkit-backface-visibility:hidden;font:700 9cqw/1 Fredoka,sans-serif;color:#2b1708;text-shadow:0 .25cqw 0 rgba(255,255,255,.35)}
+.tile .f{background:
+  repeating-linear-gradient(92deg,rgba(120,50,10,.0) 0 .8cqw,rgba(120,50,10,.10) .8cqw 1cqw,rgba(255,230,190,.06) 1cqw 1.9cqw),
+  radial-gradient(120% 60% at 40% 30%,#f9b47a,#e27a3d 70%,#c9622b);
+  box-shadow:inset 0 0 0 .35cqw rgba(90,35,5,.55),inset .5cqw .7cqw 0 rgba(255,220,180,.45),inset -.4cqw -.6cqw 0 rgba(90,35,5,.35)}
+.tile .b{transform:rotateX(180deg);background:
+  radial-gradient(circle at 20% 25%,rgba(255,240,170,.55) 0 6%,transparent 7%),
+  radial-gradient(circle at 70% 60%,rgba(120,80,10,.35) 0 8%,transparent 9%),
+  radial-gradient(circle at 40% 80%,rgba(255,240,170,.4) 0 5%,transparent 6%),
+  radial-gradient(120% 70% at 45% 30%,#f1cf6b,#c99a2e 70%,#a5771c);
+  box-shadow:inset 0 0 0 .35cqw rgba(70,45,5,.6),inset .5cqw .7cqw 0 rgba(255,245,200,.45),inset -.4cqw -.6cqw 0 rgba(70,45,5,.35)}
+.tile .b.star{font-size:11cqw;padding-top:2.4cqw}
+.tile.down{transform:rotateX(-180deg)}
+.tile.down.new .b{outline:.6cqw solid #fff;outline-offset:-.6cqw;box-shadow:0 0 2.4cqw rgba(255,255,170,.95),inset 0 0 0 .35cqw rgba(70,45,5,.6)}
+.tile.down.locked .b{filter:saturate(.75) brightness(.92)}
+.tile:not(:disabled):not(.down):hover{transform:translateY(-.8cqw)}
+.tile:focus-visible{outline:.6cqw solid var(--acc2);outline-offset:.4cqw;border-radius:8%}
+/* green felt: the dice */
+.felt{position:absolute;left:15%;right:14.2%;top:40.6%;bottom:15.2%;display:flex;align-items:center;justify-content:center;gap:7%;border-radius:1%}
+.felt button{border:0;background:none;padding:0;cursor:pointer;width:24%;aspect-ratio:1;-webkit-tap-highlight-color:transparent}
+.felt button:disabled{cursor:default}
+.felt svg{width:100%;height:100%;display:block;filter:drop-shadow(0 1.2cqw 1cqw rgba(0,0,0,.45));transition:transform .3s}
+.felt .tumble svg{animation:tumble .5s ease-out}
+@keyframes tumble{0%{transform:translate(-30%,-25%) rotate(-160deg) scale(.8)}60%{transform:translate(6%,4%) rotate(18deg)}100%{transform:none}}
+.felt .hintRoll{position:absolute;bottom:5%;left:0;right:0;text-align:center;color:#fff;font:600 3.2cqw Fredoka,sans-serif;text-shadow:0 2px 4px rgba(0,0,0,.6);pointer-events:none}
+.flash{position:absolute;left:0;right:0;top:40%;bottom:15%;display:grid;place-items:center;pointer-events:none}
+.flash b{font:700 13cqw/1 Fredoka,sans-serif;color:#ffd23f;-webkit-text-stroke:.5cqw #5a2a00;text-shadow:0 1cqw 0 #5a2a00,0 0 4cqw rgba(255,220,80,.8);animation:pop .7s cubic-bezier(.3,1.6,.5,1) both;letter-spacing:.06em}
+@keyframes pop{from{transform:scale(.2) rotate(-12deg);opacity:0}to{transform:none;opacity:1}}
+
+/* side panel */
+.totals{display:grid;grid-template-columns:1fr 1fr;gap:10px;text-align:center}
+.totals div{border:3px solid var(--edge);border-radius:16px;padding:8px 6px;background:var(--soft)}
+.totals b{display:block;font:700 46px/1 Fredoka,sans-serif}
+.totals span{font-weight:800;font-size:14px;color:var(--muted)}
+.msg{font:600 22px/1.25 Fredoka,sans-serif;text-align:center;margin:12px 0 4px;min-height:2.5em;display:grid;place-items:center}
+.msg.good{color:#1d7a2f}.msg.bad{color:#c4141c}
+@media(prefers-color-scheme:dark){.msg.good{color:#6fd884}.msg.bad{color:#ff8a8a}}
+.word{display:flex;justify-content:center;gap:4px;margin-top:10px}
+.word i{font:700 22px/1 Fredoka,sans-serif;font-style:normal;width:28px;height:34px;display:grid;place-items:center;border-radius:6px;background:var(--soft);color:transparent;border:2px dashed var(--softedge)}
+.word i.on{background:#e6b74a;color:#2b1708;border:2px solid #7a5310}
+label.chk{display:flex;gap:10px;align-items:flex-start;font-weight:700;margin-top:6px}
+label.chk input{width:22px;height:22px;flex:none;margin-top:2px}
+@media(max-width:900px){.stage{width:min(100%,calc((100dvh - 60px)*911/813))}}
+</style>
+</head>
+<body>
+<header class="top"><a class="home" href="../index.html">← All activities</a><h1>Jackpot</h1></header>
+<div class="wrap layout">
+  <main>
+    <div class="stage" id="stage">
+      <div class="tray" id="tray"></div>
+      <div class="felt">
+        <button id="d1" aria-label="Roll the dice"></button>
+        <button id="d2" aria-label="Roll the dice"></button>
+        <div class="hintRoll" id="feltHint">Tap the dice to roll</div>
+      </div>
+      <div class="flash" id="flash"></div>
+    </div>
+  </main>
+  <aside class="side">
+    <section class="box">
+      <div class="totals">
+        <div><b id="tDice">–</b><span>Total on dice</span></div>
+        <div><b id="tFlip">0</b><span>Total flipped</span></div>
+      </div>
+      <div class="msg" id="msg" aria-live="polite">Roll to start the game…</div>
+      <div class="btns">
+        <button class="btn main big" id="roll">Roll the dice</button>
+        <button class="btn" id="undo" disabled>Flip back up</button>
+        <button class="btn" id="restart">Restart</button>
+      </div>
+      <div class="word" id="word" aria-label="Letters won so far"></div>
+    </section>
+    <section class="box">
+      <h2>Settings</h2>
+      <label class="chk"><input type="checkbox" id="oneDie"> Roll just one die when 7, 8 and 9 are all flipped down</label>
+      <label class="chk"><input type="checkbox" id="helpOn" checked> Tell us when there are no moves left</label>
+    </section>
+  </aside>
+</div>
+<div class="wrap rules">
+  <details>
+    <summary>How to play</summary>
+    <ol>
+      <li>Roll the dice and add them up.</li>
+      <li>Flip down number tiles that make exactly that total. For a roll of 9 you could flip 9, or 4 and 5, or 1, 3 and 5.</li>
+      <li>When your tiles match the dice, roll again. Tiles from earlier rolls stay down.</li>
+      <li>Flip every tile down to spell <b>✱ JACKPOT ✱</b> and win.</li>
+      <li>If no tiles left can make the total, the game is over. Add the tiles still standing: that is your score, and lower is better.</li>
+    </ol>
+    <p>Tap a tile you flipped this turn to stand it back up. On a keyboard, the number keys flip tiles and the space bar rolls. Good questions while playing: which tiles could make this total? Is it better to flip one big tile or several small ones?</p>
+  </details>
+</div>
+<script src="../assets/kit.js"></script>
+<script>
+(()=>{
+const $=id=>document.getElementById(id);
+const LETTERS=['✱','J','A','C','K','P','O','T','✱'];
+const tiles=[];   // {n, down, locked}
+let dice=[0,0],total=0,state='start',rolling=false;   // state: start | play | won | over
+
+/* ---------- dice drawn as pictures: a black one and a white one ---------- */
+const PIPS={1:[[50,50]],2:[[28,28],[72,72]],3:[[28,28],[50,50],[72,72]],4:[[28,28],[72,28],[28,72],[72,72]],5:[[28,28],[72,28],[50,50],[28,72],[72,72]],6:[[28,26],[72,26],[28,50],[72,50],[28,74],[72,74]]};
+function dieSVG(v,black,off){
+  const body=black?'#1b1b1b':'#f6f3ea',edge=black?'#000':'#9b9384',pip=black?'#f5f1e6':'#161616';
+  if(off)return `<svg viewBox="0 0 100 100" aria-hidden="true"><rect x="4" y="4" width="92" height="92" rx="18" fill="${body}" stroke="${edge}" stroke-width="3" opacity=".35"/></svg>`;
+  return `<svg viewBox="0 0 100 100" aria-hidden="true"><defs><linearGradient id="g${black?1:2}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${black?'#4a4a4a':'#ffffff'}"/><stop offset="1" stop-color="${body}"/></linearGradient></defs>
+    <rect x="4" y="4" width="92" height="92" rx="18" fill="url(#g${black?1:2})" stroke="${edge}" stroke-width="3"/>
+    ${(PIPS[v]||[]).map(([x,y])=>`<circle cx="${x}" cy="${y}" r="${v===1?12:9.5}" fill="${v===1?'#d6141c':pip}"/>`).join('')}</svg>`;
+}
+function showDice(tumble){
+  const one=dice[1]===0;
+  for(const [i,id] of [[0,'d1'],[1,'d2']]){const b=$(id);b.innerHTML=dieSVG(dice[i]||1,i===0,!dice[i]&&(state!=='start'||one&&i===1));b.style.visibility=one&&i===1&&state!=='start'?'hidden':'visible';
+    if(tumble){b.classList.remove('tumble');void b.offsetWidth;b.classList.add('tumble')}}
+}
+
+/* ---------- tiles ---------- */
+function build(){
+  $('tray').innerHTML='';tiles.length=0;
+  for(let n=1;n<=9;n++){
+    const b=document.createElement('button');b.className='tile';b.dataset.n=n;
+    b.innerHTML=`<span class="f">${n}</span><span class="b${LETTERS[n-1]==='✱'?' star':''}">${LETTERS[n-1]}</span>`;
+    b.onclick=()=>flip(n);$('tray').appendChild(b);tiles.push({n,down:false,locked:false,el:b});
+  }
+  $('word').innerHTML=LETTERS.map(l=>`<i>${l}</i>`).join('');
+}
+const flippedNow=()=>tiles.filter(t=>t.down&&!t.locked);
+const sumNow=()=>flippedNow().reduce((a,t)=>a+t.n,0);
+function flip(n){
+  const t=tiles[n-1];if(state!=='play'||rolling||t.locked)return;
+  t.down=!t.down;update();
+}
+// can some tiles still standing make the total? (checks every combination)
+function canMake(left,target){
+  const rec=(i,s)=>{if(s===target)return true;if(s>target||i>=left.length)return false;return rec(i+1,s+left[i])||rec(i+1,s)};
+  return rec(0,0);
+}
+function setMsg(text,kind){const m=$('msg');m.textContent=text;m.className='msg'+(kind?' '+kind:'')}
+function update(){
+  const s=sumNow();
+  tiles.forEach(t=>{t.el.classList.toggle('down',t.down);t.el.classList.toggle('locked',t.locked);t.el.classList.toggle('new',t.down&&!t.locked);
+    t.el.disabled=state!=='play'||t.locked||rolling;
+    t.el.setAttribute('aria-label',t.down?`${LETTERS[t.n-1]==='✱'?'star':LETTERS[t.n-1]}, tile ${t.n} flipped down`:`Tile ${t.n}`)});
+  [...$('word').children].forEach((el,i)=>el.classList.toggle('on',tiles[i].down));
+  $('tDice').textContent=state==='start'?'–':total;$('tFlip').textContent=s;
+  const allDown=tiles.every(t=>t.down);
+  let canRoll=false;
+  if(state==='start'){setMsg('Roll to start the game…');canRoll=true}
+  else if(state==='play'){
+    if(s===total&&allDown){win();return}
+    if(s===total){setMsg('Just right… roll the dice!','good');canRoll=true}
+    else if(s>total)setMsg("You've flipped too many",'bad');
+    else setMsg(s?'You need to flip more':'Flip tiles that add up to '+total);
+  }
+  else if(state==='over'){const left=tiles.filter(t=>!t.down).reduce((a,t)=>a+t.n,0);setMsg(`No moves left… Your score is ${left}. Lower is better!`,'bad')}
+  else if(state==='won')setMsg('You win! JACKPOT!','good');
+  $('roll').disabled=!canRoll||rolling;$('d1').disabled=$('d2').disabled=!canRoll||rolling;
+  $('feltHint').textContent=canRoll&&!rolling?(state==='start'?'Tap the dice to roll':'Tap the dice to roll again'):'';
+  $('undo').disabled=state!=='play'||!flippedNow().length||rolling;
+}
+function roll(){
+  if(rolling||$('roll').disabled)return;
+  if(state==='play')tiles.forEach(t=>{if(t.down)t.locked=true});   // this turn's tiles stay down
+  state='play';rolling=true;
+  const one=$('oneDie').checked&&tiles[6].down&&tiles[7].down&&tiles[8].down;
+  const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let k=0;const steps=reduce?1:7;
+  const tick=()=>{
+    dice=[K.ri(1,6),one?0:K.ri(1,6)];showDice(k===0&&!reduce);
+    if(++k<steps){setTimeout(tick,70);return}
+    rolling=false;total=dice[0]+dice[1];
+    const left=tiles.filter(t=>!t.down).map(t=>t.n);
+    if($('helpOn').checked&&!canMake(left,total)){state='over';update();return}
+    update();
+  };
+  update();tick();
+}
+function win(){
+  state='won';update();
+  $('flash').innerHTML='<b>JACKPOT!</b>';
+  if(window.K&&K.store){const w=K.store.get('jackpotWins',0)+1;K.store.set('jackpotWins',w)}
+}
+function restart(){state='start';total=0;dice=[0,0];rolling=false;$('flash').innerHTML='';build();showDice(false);update()}
+$('roll').onclick=roll;$('d1').onclick=roll;$('d2').onclick=roll;
+$('undo').onclick=()=>{flippedNow().forEach(t=>t.down=false);update()};
+$('restart').onclick=restart;
+$('oneDie').checked=!!K.store.get('jackpotOneDie',false);$('oneDie').onchange=()=>K.store.set('jackpotOneDie',$('oneDie').checked);
+$('helpOn').checked=K.store.get('jackpotHelp',true)!==false;$('helpOn').onchange=()=>{K.store.set('jackpotHelp',$('helpOn').checked)};
+addEventListener('keydown',e=>{if(e.target.closest('input,textarea'))return;
+  if(/^[1-9]$/.test(e.key)){flip(+e.key);e.preventDefault()}else if((e.key===' '||e.key==='Enter')&&!e.target.closest('button')){roll();e.preventDefault()}});
+restart();dice=[5,2];showDice(false);   // show friendly faces before the first roll
+})();
+</script>
+</body>
+</html>
