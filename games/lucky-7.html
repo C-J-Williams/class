@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta name="color-scheme" content="only light">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Lucky 7 and Lucky 70</title>
 <meta name="claude:search" content="Interactive Lucky 7 and Lucky 70 maths dice games for the classroom whiteboard, with seven levels from one dot die up to adding tens. Players take turns rolling dice, work out the total and cover a matching square on a 6 by 6 number grid; the first to cover three squares in a line wins. Like noughts and crosses or bingo with dice.">
@@ -12,8 +13,8 @@
    PICTURE: the grid itself, big, with the dice tray beside it.
    COLOUR and TYPE: games-table green ground, white grid with black rules, lucky red 7s; Fredoka titles, Andika school-style numbers.
    LAYOUT: title and level picker, then grid + tray; tray drops under the grid on phones. */
-:root{color-scheme:light dark;--bg:light-dark(#0f7a4a,#08301e);--bg2:light-dark(#11864f,#0a3a24);--ink:light-dark(#1c1a17,#f3efe6);--card:light-dark(#fffdf7,#1d2a22);--muted:light-dark(#5d5a4f,#b5c4b8);--edge:#141414;--red:#e3121b}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+:root{color-scheme:only light;--bg:light-dark(#0f7a4a,#08301e);--bg2:light-dark(#11864f,#0a3a24);--ink:light-dark(#1c1a17,#f3efe6);--card:light-dark(#fffdf7,#1d2a22);--muted:light-dark(#5d5a4f,#b5c4b8);--edge:#141414;--red:#e3121b}
+:root[data-theme]{color-scheme:only light}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;color:var(--ink);font:17px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip;min-height:100vh;background:radial-gradient(circle at 50% 0,var(--bg2),var(--bg) 70%)}
 button{font:inherit;cursor:pointer;color:inherit}

@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta name="color-scheme" content="only light">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Make 10</title>
 <meta name="claude:search" content="A two-player Make 10 game for the classroom whiteboard using ten frames. Roll the ten-frame die, work out how many more make ten, and cover that number on your own 5 by 5 number grid; the first to cover a line wins. A count-the-dots version suits younger children. Looks like two printed number grids with blue and purple counters either side of a big ten frame.">
@@ -12,8 +13,8 @@
    PICTURE: the large ten frame (the die) in the middle, the players' grids beside it.
    COLOUR and TYPE: sunny yellow ground, white grids with black rules, red ten-frame dots, blue and purple counters; Fredoka + Comic Neue.
    LAYOUT: title and options, then grid | ten frame | grid; stacks frame, then grids, on phones. */
-:root{color-scheme:light dark;--bg:light-dark(#ffd84d,#2a2208);--ink:light-dark(#1c1a17,#f6efe3);--card:light-dark(#fffdf6,#2c2617);--muted:light-dark(#5d554b,#cdbf9f);--edge:#141414;--dot:#e3121b}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+:root{color-scheme:only light;--bg:light-dark(#ffd84d,#2a2208);--ink:light-dark(#1c1a17,#f6efe3);--card:light-dark(#fffdf6,#2c2617);--muted:light-dark(#5d554b,#cdbf9f);--edge:#141414;--dot:#e3121b}
+:root[data-theme]{color-scheme:only light}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip}
 button{font:inherit;cursor:pointer;color:inherit}

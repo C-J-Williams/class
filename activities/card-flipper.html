@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta name="color-scheme" content="only light">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Card Flipper</title>
 <meta name="description" content="Flip Ace to 6 playing cards on a felt table, and play Race to the Goal: take turns flipping cards and adding their value to a running total.">
@@ -12,8 +13,8 @@
    PICTURE: the felt table filling the screen, 24 cards Ace–6 in suit rows.
    COLOUR and TYPE: felt green, walnut rim, card white/red/black, brass accent; Fredoka + Nunito.
    LAYOUT: slim title bar, table left, control panel right; panel drops below on narrow screens. */
-:root{color-scheme:light dark;--bg:light-dark(#efe6d6,#17130e);--ink:light-dark(#1c1a17,#f3ece0);--card:light-dark(#fffdf8,#26201a);--muted:light-dark(#62584b,#c4b6a0);--felt:#1f7a3e;--felt2:#155f2f;--wood:#7a4a26;--brass:#e5b43c;--edge:#141414}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+:root{color-scheme:only light;--bg:light-dark(#efe6d6,#17130e);--ink:light-dark(#1c1a17,#f3ece0);--card:light-dark(#fffdf8,#26201a);--muted:light-dark(#62584b,#c4b6a0);--felt:#1f7a3e;--felt2:#155f2f;--wood:#7a4a26;--brass:#e5b43c;--edge:#141414}
+:root[data-theme]{color-scheme:only light}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip}
 h1,h2{font-family:Fredoka,Nunito,sans-serif}

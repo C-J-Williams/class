@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta name="color-scheme" content="only light">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Addition Path games</title>
 <meta name="claude:search" content="A set of eight interactive maths race games for the classroom whiteboard: Addition Path 1 to 3, Action Path 1 and 2, and Double Action Path 1 and 2. Players roll dice, add up the total and move their counter to the next coloured square if the total is on it; first to FINISH wins. Looks like a bright snaking board-game path of coloured squares full of numbers.">
@@ -12,8 +13,8 @@
    PICTURE: the path board itself, with dice in a tray beside it.
    COLOUR and TYPE: the original square colours on a crisp white mat; Comic Neue numbers, Fredoka titles.
    LAYOUT: title and game picker, then board + tray side by side; tray stacks above the board on phones. */
-:root{color-scheme:light dark;--bg:light-dark(#fff4d6,#1b1410);--ink:light-dark(#1c1a17,#f6efe3);--mat:light-dark(#ffffff,#2a211b);--muted:light-dark(#5d554b,#c9bba8);--edge:light-dark(#1c1a17,#0b0806)}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+:root{color-scheme:only light;--bg:light-dark(#fff4d6,#1b1410);--ink:light-dark(#1c1a17,#f6efe3);--mat:light-dark(#ffffff,#2a211b);--muted:light-dark(#5d554b,#c9bba8);--edge:light-dark(#1c1a17,#0b0806)}
+:root[data-theme]{color-scheme:only light}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip}
 h1,h2,.f{font-family:Fredoka,Nunito,sans-serif}

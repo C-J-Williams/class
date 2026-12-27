@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta name="color-scheme" content="only light">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Number Machine</title>
 <meta name="description" content="A rusty function machine: the teacher sets a secret rule, students put numbers in, press GO and work out the rule from the outputs.">
@@ -13,8 +14,8 @@
    PICTURE: the machine art itself (in, gears, GO, out), as large as the screen allows.
    COLOUR and TYPE: dark workshop ground, rust and verdigris from the art, LCD green digits; Fredoka + Share Tech Mono.
    LAYOUT: machine left, keypad + secret rule + in/out log right; stacks on narrow screens. */
-:root{color-scheme:light dark;--bg:light-dark(#e9e2d6,#141311);--ink:light-dark(#1c1a17,#efe9df);--card:light-dark(#fffdf8,#221f1b);--muted:light-dark(#61584c,#b9ad9b);--edge:#141414;--rust:#b4521f;--verd:#2fa58a;--lcd:#62ff8a}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+:root{color-scheme:only light;--bg:light-dark(#e9e2d6,#141311);--ink:light-dark(#1c1a17,#efe9df);--card:light-dark(#fffdf8,#221f1b);--muted:light-dark(#61584c,#b9ad9b);--edge:#141414;--rust:#b4521f;--verd:#2fa58a;--lcd:#62ff8a}
+:root[data-theme]{color-scheme:only light}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip}
 h1,h2{font-family:Fredoka,Nunito,sans-serif}

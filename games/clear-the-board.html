@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta name="color-scheme" content="only light">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Clear the Board</title>
 <meta name="claude:search" content="Seven versions of the Clear the Board maths dice game for the classroom whiteboard. Two players each place ten counters in numbered columns, then take turns rolling dice; if they have a counter in the column of the total they take it off, and the first to clear all their counters wins. A tally of rolled totals helps discuss which totals come up most often. Looks like a printed grid game board with numbered columns, blue and green counters and dice.">
@@ -12,8 +13,8 @@
    PICTURE: the board itself, big, with the dice tray beside it and a tally of rolls under the columns.
    COLOUR and TYPE: white mat with double black rules on a warm cream ground; blue and green counters; Fredoka + Nunito.
    LAYOUT: title and version picker, board + tray side by side; tray under the board on phones. */
-:root{color-scheme:light dark;--bg:light-dark(#fff4d6,#1b1410);--ink:light-dark(#1c1a17,#f6efe3);--mat:light-dark(#ffffff,#2a211b);--muted:light-dark(#5d554b,#c9bba8);--edge:light-dark(#1c1a17,#0b0806);--cell:light-dark(#ffffff,#f4efe6)}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+:root{color-scheme:only light;--bg:light-dark(#fff4d6,#1b1410);--ink:light-dark(#1c1a17,#f6efe3);--mat:light-dark(#ffffff,#2a211b);--muted:light-dark(#5d554b,#c9bba8);--edge:light-dark(#1c1a17,#0b0806);--cell:light-dark(#ffffff,#f4efe6)}
+:root[data-theme]{color-scheme:only light}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip}
 h1,.f{font-family:Fredoka,Nunito,sans-serif}

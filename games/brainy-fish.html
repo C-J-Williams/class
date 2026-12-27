@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta name="color-scheme" content="only light">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Brainy Fish</title>
 <meta name="claude:search" content="An interactive maths board game for the classroom whiteboard. Players roll a number die, spin an instruction spinner (double it, double it plus or minus one, or make ten or twenty), work out the answer and place a counter on the matching number on a fish-shaped board. The first player with three counters in a row wins. Similar to a bingo or connect-three number game.">
@@ -12,8 +13,8 @@
    PICTURE: the fish board itself, big, with the die and spinner beside it.
    COLOUR and TYPE: sea blue ground, sand accent, the original spinner colours; Fredoka + Nunito.
    LAYOUT: modest title bar, then die + spinner + turn panel, then the board; stacks on phones. */
-:root{color-scheme:light dark;--bg:light-dark(#1f8fd6,#0a2540);--sea2:light-dark(#0b64b5,#061a2e);--ink:light-dark(#0d2238,#eaf4ff);--card:light-dark(#ffffff,#12324f);--muted:light-dark(#4a6178,#a9c2da);--sand:#ffb347;--line:light-dark(#1b2a3a,#0d1a26)}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+:root{color-scheme:only light;--bg:light-dark(#1f8fd6,#0a2540);--sea2:light-dark(#0b64b5,#061a2e);--ink:light-dark(#0d2238,#eaf4ff);--card:light-dark(#ffffff,#12324f);--muted:light-dark(#4a6178,#a9c2da);--sand:#ffb347;--line:light-dark(#1b2a3a,#0d1a26)}
+:root[data-theme]{color-scheme:only light}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:linear-gradient(180deg,var(--bg),var(--sea2) 85%);color:var(--ink);font:17px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip;min-height:100vh}
 h1,h2,.big{font-family:Fredoka,Nunito,sans-serif}

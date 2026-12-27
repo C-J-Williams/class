@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta name="color-scheme" content="only light">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Item Sorter</title>
 <meta name="description" content="Drag words or pictures into the right groups, then check, reset or solve. Make your own sorts with words and pictures and save them as files. Includes parts of speech, animals, maths operations, technology, landforms and states of matter, and you can make your own sorts.">
@@ -12,8 +13,8 @@
    PICTURE: the category trays and the card pile, filling the screen.
    COLOUR and TYPE: deep blue desk (from the original), coloured tray headers, white cards; Fredoka + Nunito.
    LAYOUT: title + activity picker, trays grid, card pile, action bar; stacks on phones. */
-:root{color-scheme:light dark;--bg:light-dark(#0f4c75,#08263a);--ink:#fff;--card:#fff;--edge:#141414;--tray:light-dark(rgba(255,255,255,.14),rgba(255,255,255,.08));--ok:#14a83c;--bad:#e3121b;--acc:#ffd23f}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+:root{color-scheme:only light;--bg:light-dark(#0f4c75,#08263a);--ink:#fff;--card:#fff;--edge:#141414;--tray:light-dark(rgba(255,255,255,.14),rgba(255,255,255,.08));--ok:#14a83c;--bad:#e3121b;--acc:#ffd23f}
+:root[data-theme]{color-scheme:only light}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip;min-height:100vh}
 h1,h2{font-family:Fredoka,Nunito,sans-serif}

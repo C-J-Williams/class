@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta name="color-scheme" content="only light">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Tradesmen</title>
 <meta name="claude:search" content="Tradesmen is a place-value dice game for the classroom whiteboard. Players roll a die and put that many coloured cubes on their ten frame, say how many more they need to make 10, 20 or 30, and trade each full ten frame for a wall or roof section of their house. The first to roll exactly 30 finishes their house and wins. Looks like builders' work mats with ten frames, unifix cubes and a little house frame.">
@@ -12,8 +13,8 @@
    PICTURE: the players' mats, each with its house growing from sticks of ten cubes.
    COLOUR and TYPE: safety-yellow ground with hazard-stripe header, cube colours from the original (red, blue, green, yellow, purple); Fredoka + Nunito.
    LAYOUT: title, players, then dice tray + mats; mats wrap, tray first on phones. */
-:root{color-scheme:light dark;--bg:light-dark(#fff3c4,#221d0c);--ink:light-dark(#1c1a17,#f6efe3);--card:light-dark(#ffffff,#2d2714);--muted:light-dark(#5d554b,#cdbf9f);--edge:#141414;--hz:#ffc400}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+:root{color-scheme:only light;--bg:light-dark(#fff3c4,#221d0c);--ink:light-dark(#1c1a17,#f6efe3);--card:light-dark(#ffffff,#2d2714);--muted:light-dark(#5d554b,#cdbf9f);--edge:#141414;--hz:#ffc400}
+:root[data-theme]{color-scheme:only light}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip}
 button{font:inherit;cursor:pointer;color:inherit}

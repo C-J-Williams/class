@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta name="color-scheme" content="only light">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Hit a Winner</title>
 <meta name="claude:search" content="A cricket-themed domino addition game for the classroom whiteboard, for 2 or 3 players. One player turns over a domino and calls out the total of the dots; the other players each cover a matching number on one of the cricket bats on their game sheet. The first to cover a whole bat with four counters wins. Basic game uses double-six dominoes, the variation uses double-nine dominoes.">
@@ -12,8 +13,8 @@
    PICTURE: the players' bat sheets, big, with the domino pile and the turned domino beside them.
    COLOUR and TYPE: oval green ground, willow cream bats with black handles, cricket-ball red accent; Fredoka + Comic Neue numbers.
    LAYOUT: title and options, then domino panel + sheets; stacks to pile, then sheets on phones. */
-:root{color-scheme:light dark;--bg:light-dark(#2f8f3a,#0f2a14);--bg2:light-dark(#3aa047,#133619);--ink:light-dark(#1c1a17,#f3efe6);--card:light-dark(#fffdf6,#1f2a1f);--muted:light-dark(#5d5a4f,#b9c4b2);--edge:#141414;--willow:#f7e7b4;--red:#c8102e}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+:root{color-scheme:only light;--bg:light-dark(#2f8f3a,#0f2a14);--bg2:light-dark(#3aa047,#133619);--ink:light-dark(#1c1a17,#f3efe6);--card:light-dark(#fffdf6,#1f2a1f);--muted:light-dark(#5d5a4f,#b9c4b2);--edge:#141414;--willow:#f7e7b4;--red:#c8102e}
+:root[data-theme]{color-scheme:only light}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;color:var(--ink);font:17px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip;min-height:100vh;background:repeating-linear-gradient(90deg,var(--bg) 0 90px,var(--bg2) 90px 180px)}
 button{font:inherit;cursor:pointer;color:inherit}

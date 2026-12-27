@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta name="color-scheme" content="only light">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Classroom Activities</title>
 <meta name="description" content="Interactive maths games and classroom tools for the interactive whiteboard, including Brainy Fish, Addition Paths, Clear the Board, Lucky 7, Make 10, Tradesmen, Greedy Pig, Multo, Beat the Teacher, a Hundreds Chart, place value blocks, Card Flipper, Number Machine, Morning Routine, Group Creator and Item Sorter.">
@@ -12,8 +13,8 @@
    PICTURE: a grid of game boxes, each lid illustrated in its own game's colours.
    COLOUR and TYPE: warm cream wall, timber shelf strip, each box in its game's colours; Fredoka + Nunito.
    LAYOUT: title band with search and filters, maths games shelf, classroom tools shelf, footer. */
-:root{color-scheme:light dark;--bg:light-dark(#fbf3e2,#17130e);--ink:light-dark(#1c1a17,#f3ece0);--card:light-dark(#fffdf8,#241f19);--muted:light-dark(#62584b,#c4b6a0);--edge:#141414;--wood:#a8682f}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+:root{color-scheme:only light;--bg:light-dark(#fbf3e2,#17130e);--ink:light-dark(#1c1a17,#f3ece0);--card:light-dark(#fffdf8,#241f19);--muted:light-dark(#62584b,#c4b6a0);--edge:#141414;--wood:#a8682f}
+:root[data-theme]{color-scheme:only light}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip}
 h1,h2,h3{font-family:Fredoka,Nunito,sans-serif}
