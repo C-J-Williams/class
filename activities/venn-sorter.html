@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Venn Sorter</title>
+<meta name="description" content="Drag word and picture cards into a two- or three-circle Venn diagram, then check, reset or solve. Circle labels can be words or pictures, and you can make your own Venn sorts and save them as files.">
+<link rel="stylesheet" href="../assets/fonts/fonts.css">
+<style>
+/* VOICE: the Item Sorter's bright sorting mat, now with a big Venn diagram.
+   IDEA: overlapping hoops on the classroom floor, with card piles either side.
+   PICTURE: the Venn diagram in the middle, cards waiting left and right.
+   COLOUR and TYPE: the Item Sorter's deep blue desk, translucent coloured hoops, white cards; Fredoka + Nunito.
+   LAYOUT: header + picker; left pile, Venn, right pile; action bar. Stacks on narrow screens. */
+:root{color-scheme:light dark;--bg:light-dark(#0f4c75,#08263a);--ink:#fff;--card:#fff;--edge:#141414;--ok:#14a83c;--bad:#e3121b;--acc:#ffd23f}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip;display:flex;flex-direction:column;min-height:100dvh}
+h1,h2,h3{font-family:Fredoka,Nunito,sans-serif}
+button,input,select,textarea{font:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--acc);outline-offset:3px}
+.home{display:inline-flex;align-items:center;gap:6px;font-weight:800;color:inherit;text-decoration:none;padding:6px 14px;border-radius:999px;border:3px solid currentColor;min-height:44px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+header{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;padding:10px max(2vw,12px) 6px;max-width:1700px;margin:0 auto;width:100%}
+header h1{margin:0;font-size:clamp(24px,3vw,38px);line-height:1.05}
+.sp{flex:1}
+select{border:3px solid var(--edge);border-radius:12px;padding:6px 10px;min-height:46px;background:#fff;color:#141414;font-weight:800;max-width:100%}
+
+main{flex:1;display:grid;grid-template-columns:minmax(120px,1fr) auto minmax(120px,1fr);gap:12px;padding:4px max(2vw,12px) 8px;max-width:1700px;margin:0 auto;width:100%;align-items:stretch}
+.pile{border:3px dashed rgba(255,255,255,.5);border-radius:18px;padding:10px;display:flex;flex-wrap:wrap;gap:8px;justify-content:center;align-content:flex-start;overflow:auto;max-height:calc(100dvh - 170px)}
+.pile.over,.pile.target{border-color:var(--acc);background:rgba(255,210,63,.12)}
+.pile:empty::before{content:"";}
+.vennwrap{position:relative;width:min(62vw,calc((100dvh - 178px)*var(--ar)));aspect-ratio:var(--ar);align-self:center}
+.venn{position:absolute;inset:0;background:light-dark(rgba(255,255,255,.1),rgba(255,255,255,.06));border:3px solid rgba(255,255,255,.75);border-radius:18px;container-type:inline-size;touch-action:none}
+.venn.over,.venn.target{border-color:var(--acc);box-shadow:0 0 0 4px rgba(255,210,63,.35)}
+.venn svg.hoops{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.venn .outside{position:absolute;right:1.6%;bottom:1.6%;font:600 2.1cqw Fredoka,sans-serif;color:rgba(255,255,255,.8);pointer-events:none}
+.lab{position:absolute;transform:translate(-50%,-50%);display:flex;align-items:center;gap:1cqw;background:#fff;color:#141414;border:3px solid var(--edge);border-radius:14px;padding:.6cqw 1.4cqw;font:600 clamp(15px,2.3cqw,30px)/1.1 Fredoka,sans-serif;box-shadow:0 4px 0 rgba(0,0,0,.35);max-width:46%;text-align:center;cursor:default;white-space:nowrap}
+.lab img{height:clamp(30px,5.4cqw,74px);width:auto;max-width:9cqw;object-fit:contain;display:block}
+.lab .sw{width:clamp(14px,1.8cqw,24px);aspect-ratio:1;border-radius:50%;border:2px solid var(--edge);flex:none}
+.lab.hidden{cursor:pointer}
+.lab.hidden>*:not(.sw){visibility:hidden}
+.lab.hidden::after{content:"?";position:absolute;inset:0;display:grid;place-items:center;font:700 clamp(18px,2.6cqw,34px) Fredoka,sans-serif}
+
+.item{position:relative;background:var(--card);color:#141414;border:3px solid var(--edge);border-radius:12px;padding:6px 12px;font:600 clamp(17px,1.6vw,24px)/1.15 Fredoka,sans-serif;touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab;box-shadow:0 4px 0 rgba(0,0,0,.35);display:flex;flex-direction:column;align-items:center;gap:2px;text-align:center}
+.item img{width:clamp(64px,6.5vw,104px);height:clamp(64px,6.5vw,104px);object-fit:contain;display:block;pointer-events:none}
+.item.pic{padding:4px}
+.item.sel{outline:4px solid var(--acc);outline-offset:2px}
+.item.ok{border-color:var(--ok);box-shadow:0 4px 0 var(--ok)}
+.item.bad{border-color:var(--bad);box-shadow:0 4px 0 var(--bad)}
+.item.ok::after,.item.bad::after{position:absolute;top:-12px;right:-10px;width:24px;height:24px;border-radius:50%;color:#fff;font:800 15px/24px Nunito,sans-serif;text-align:center;border:2px solid #fff}
+.item.ok::after{content:"✓";background:var(--ok)}
+.item.bad::after{content:"✗";background:var(--bad)}
+.venn .item{position:absolute;transform:translate(-50%,-50%);font-size:clamp(14px,2.5cqw,30px);padding:.3cqw 1.1cqw;max-width:30%;white-space:nowrap;z-index:2}
+.venn .item img{width:clamp(36px,6.4cqw,90px);height:clamp(36px,6.4cqw,90px)}
+.venn .item.pic{padding:.3cqw}
+.venn .item{min-width:3.6cqw}
+.venn .item.ok::after,.venn .item.bad::after{top:-11px;right:-15px;width:20px;height:20px;font-size:13px;line-height:20px}
+.ghost{position:fixed;z-index:50;pointer-events:none;transform:rotate(-3deg) scale(1.06);box-shadow:0 12px 24px rgba(0,0,0,.4)}
+
+.bar{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center;justify-content:center;padding:0 12px 6px}
+.btn{border:0;border-radius:14px;padding:8px 16px;min-height:46px;font-weight:800;background:#fff;color:#141414;box-shadow:0 4px 0 rgba(0,0,0,.35)}
+.btn.main{background:var(--acc)}
+.btn[aria-pressed=true]{background:#141414;color:#fff}
+.score{font:600 21px Fredoka,sans-serif;min-width:8em;text-align:center}
+.hint{text-align:center;margin:0 0 10px;color:rgba(255,255,255,.8);font-size:15px;padding:0 12px}
+@media(max-width:900px){
+  main{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+  .vennwrap{grid-column:1/-1;grid-row:1;width:min(100%,calc((100dvh - 150px)*var(--ar)));justify-self:center}
+  .pile{max-height:none;min-height:90px}
+}
+
+/* make your own */
+dialog{border:3px solid var(--edge);border-radius:22px;background:#fffdf8;color:#141414;padding:18px;width:min(860px,96vw);max-height:94dvh;overflow:auto}
+dialog::backdrop{background:rgba(0,0,0,.55)}
+dialog h2{margin:0 0 6px}
+dialog h3{margin:14px 0 6px;font-size:18px}
+dialog label.l{display:block;font-weight:800;margin:8px 0 4px}
+dialog input[type=text],dialog textarea{width:100%;border:3px solid var(--edge);border-radius:12px;padding:7px 10px;background:#fff;color:#141414}
+dialog textarea{min-height:70px}
+dialog .help{font-size:14px;color:#5d554b;margin:4px 0 0}
+dialog .err{color:var(--bad);font-weight:800;min-height:1.3em}
+dialog .btn{box-shadow:0 4px 0 #c9bca5;background:#efe7d8}
+dialog .btn.main{background:var(--acc);box-shadow:0 4px 0 #b89300}
+dialog .btn.sm{min-height:38px;padding:4px 10px;font-size:14px}
+.seg{display:inline-flex;gap:4px;background:#efe7d8;border-radius:14px;padding:4px}
+.seg button{border:0;border-radius:10px;padding:6px 14px;min-height:40px;background:transparent;font-weight:800}
+.seg button[aria-pressed=true]{background:#141414;color:#fff}
+.row{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;gap:8px;align-items:center;padding:6px;border-radius:12px;background:#f5efe2;margin-bottom:6px}
+.row .pic{width:52px;height:52px;border:2px dashed #b9ab92;border-radius:10px;display:grid;place-items:center;background:#fff;overflow:hidden;cursor:pointer;font-size:12px;font-weight:800;color:#7a6c55;text-align:center;line-height:1.1;padding:0}
+.row .pic img{width:100%;height:100%;object-fit:contain}
+.ticks{display:flex;gap:4px;flex-wrap:wrap}
+.ticks label{display:inline-flex;align-items:center;gap:4px;font-weight:800;font-size:14px;padding:4px 8px;border-radius:10px;border:2px solid #d8ccb5;background:#fff;cursor:pointer;white-space:nowrap}
+.ticks label:has(input:checked){border-color:#141414;background:#fff6c7}
+.ticks input{width:18px;height:18px;margin:0}
+.x{border:0;background:transparent;font-size:22px;font-weight:800;width:40px;height:40px;border-radius:10px;color:#a33}
+.x:hover{background:#f3d4d4}
+.dbar{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;margin-top:10px}
+</style>
+</head>
+<body>
+<header>
+  <a class="home" href="../index.html">← All activities</a>
+  <h1 id="title">Venn Sorter</h1>
+  <div class="sp"></div>
+  <select id="pick" aria-label="Choose a Venn sort"></select>
+</header>
+<main>
+  <section class="pile" id="pileL" aria-label="Cards to sort"></section>
+  <div class="vennwrap" id="vennwrap"><div class="venn" id="venn" aria-label="Venn diagram"></div></div>
+  <section class="pile" id="pileR" aria-label="More cards to sort"></section>
+</main>
+<div class="bar">
+  <button class="btn main" id="check">Check</button>
+  <button class="btn" id="reset">Reset</button>
+  <button class="btn" id="solve">Solve</button>
+  <button class="btn" id="hide" aria-pressed="false" title="Hide the circle labels so the class can guess the rule">Hide labels</button>
+  <span class="score" id="score" aria-live="polite"></span>
+  <button class="btn" id="make">Make your own</button>
+  <button class="btn" id="edit" hidden>Edit this sort</button>
+  <button class="btn" id="open">Open a file</button>
+  <input type="file" id="file" accept=".json,application/json" hidden>
+</div>
+<p class="hint">Drag a card into the Venn diagram, or tap a card and then tap where it goes. Cards that fit neither circle go in the box outside the circles.</p>
+
+<dialog id="dlg" aria-labelledby="dTitle">
+  <form method="dialog" id="form">
+    <h2 id="dTitle">Make your own Venn sort</h2>
+    <label class="l" for="mTitle">Title</label>
+    <input type="text" id="mTitle" placeholder="Even numbers and numbers bigger than 10">
+    <h3>Circles</h3>
+    <div class="seg" id="mCount"><button type="button" data-n="2" aria-pressed="true">2 circles</button><button type="button" data-n="3" aria-pressed="false">3 circles</button></div>
+    <div id="mCircles" style="margin-top:8px"></div>
+    <h3>Cards</h3>
+    <p class="help" style="margin-bottom:6px">Give each card words, a picture or both, then tick the circles it belongs in. Tick none for cards that go outside the circles.</p>
+    <div id="mItems"></div>
+    <div class="dbar" style="justify-content:flex-start;margin-top:4px">
+      <button type="button" class="btn sm" id="mAdd">+ Add a card</button>
+      <button type="button" class="btn sm" id="mAddPics">+ Add picture cards</button>
+      <input type="file" id="mPicsFile" accept="image/*" multiple hidden>
+    </div>
+    <label class="l" for="mList">Quick add: type several word cards</label>
+    <textarea id="mList" placeholder="cat, dog, snake, table"></textarea>
+    <div class="dbar" style="justify-content:flex-start"><button type="button" class="btn sm" id="mListAdd">Add these as cards</button></div>
+    <div class="err" id="mErr"></div>
+    <div class="dbar">
+      <button class="btn" value="cancel" formnovalidate>Cancel</button>
+      <button class="btn" type="button" id="mDel" hidden>Delete</button>
+      <button class="btn" type="button" id="mSave">Save as file</button>
+      <button class="btn main" value="ok">Use this sort</button>
+    </div>
+    <input type="file" id="mPicFile" accept="image/*" hidden>
+  </form>
+</dialog>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const A='../assets/sorter/';
+const COLS=['#ffd23f','#5fb8ff','#ff7eb8'];
+
+/* ---------- the shapes of the diagram (in a 1000-wide box) ---------- */
+const GEO={
+  2:{w:1000,h:640,c:[[385,345,235],[615,345,235]],lab:[[250,60],[750,60]],anchor:{'':[90,560],'0':[255,345],'1':[745,345],'01':[500,345]}},
+  3:{w:1000,h:760,c:[[410,300,205],[590,300,205],[500,465,205]],lab:[[190,58],[810,58],[500,720]],anchor:{'':[90,700],'0':[315,235],'1':[685,235],'2':[500,580],'01':[500,200],'02':[392,420],'12':[608,420],'012':[500,355]}}
+};
+function regionAt(n,x,y){const g=GEO[n];return g.c.map(([cx,cy,r],i)=>Math.hypot(x-cx,y-cy)<=r?i:null).filter(v=>v!==null).join('')}
+const key=list=>[...list].sort().join('');
+
+/* ---------- ready-made sorts ---------- */
+const T=(text,...inn)=>({text:String(text),in:inn});
+const P=(name,...inn)=>({img:A+name+'.webp',text:name[0].toUpperCase()+name.slice(1),in:inn});
+const BUILT=[
+  {title:'Even numbers and bigger than 10',circles:[{text:'Even numbers'},{text:'Bigger than 10'}],items:[T(2,0),T(4,0),T(8,0),T(12,0,1),T(14,0,1),T(20,0,1),T(11,1),T(15,1),T(17,1),T(3),T(7),T(9)]},
+  {title:'Multiples of 2 and multiples of 3',circles:[{text:'Multiples of 2'},{text:'Multiples of 3'}],items:[T(2,0),T(4,0),T(8,0),T(10,0),T(3,1),T(9,1),T(15,1),T(6,0,1),T(12,0,1),T(18,0,1),T(1),T(5),T(7)]},
+  {title:'Multiples of 2, 3 and 5',circles:[{text:'Multiples of 2'},{text:'Multiples of 3'},{text:'Multiples of 5'}],items:[T(2,0),T(4,0),T(8,0),T(3,1),T(9,1),T(5,2),T(25,2),T(6,0,1),T(12,0,1),T(10,0,2),T(20,0,2),T(15,1,2),T(30,0,1,2),T(7),T(11)]},
+  {title:'Farm animals and four legs (pictures)',circles:[{text:'Lives on a farm'},{text:'Has four legs'}],items:[P('chicken',0),P('cow',0,1),P('sheep',0,1),P('elephant',1),P('lion',1),P('zebra',1),T('Duck',0),T('Horse',0,1),T('Goat',0,1),T('Penguin'),T('Shark'),T('Snake')]},
+  {title:'Starts with S and is an animal',circles:[{text:'Starts with S'},{text:'Is an animal'}],items:[T('snake',0,1),T('seal',0,1),T('spider',0,1),T('sun',0),T('sock',0),T('spoon',0),T('dog',1),T('cat',1),T('tiger',1),T('table'),T('book'),T('rain')]},
+  {title:'Straight edges and curved edges',circles:[{text:'Has straight edges'},{text:'Has curved edges'}],items:[T('square',0),T('triangle',0),T('hexagon',0),T('rectangle',0),T('circle',1),T('oval',1),T('semicircle',0,1),T('quarter circle',0,1),T('cylinder',0,1),T('cone',0,1),T('sphere',1),T('cube',0)]}
+];
+
+/* ---------- saved sorts ---------- */
+const KEY='vennSorterCustom';
+const store={get(){try{return JSON.parse(localStorage.getItem(KEY))||[]}catch(e){return []}},set(v){try{localStorage.setItem(KEY,JSON.stringify(v));return true}catch(e){return false}}};
+let custom=store.get().filter(valid),fileAct=null,act=null,cards=[],sel=null,hidden=false;
+function valid(d){
+  if(!d||!Array.isArray(d.circles)||d.circles.length<2||d.circles.length>3||!Array.isArray(d.items)||!d.items.length)return false;
+  const imgOk=s=>s==null||(typeof s==='string'&&(s.startsWith('data:image/')||s.startsWith(A)));
+  return d.circles.every(c=>c&&(c.text||c.img)&&imgOk(c.img))&&d.items.every(it=>it&&(it.text!=null&&String(it.text)!==''||it.img)&&imgOk(it.img)&&Array.isArray(it.in)&&it.in.every(i=>Number.isInteger(i)&&i>=0&&i<d.circles.length));
+}
+function fillPick(val){
+  $('pick').innerHTML=`<optgroup label="Ready-made">${BUILT.map((a,i)=>`<option value="b${i}">${esc(a.title)}</option>`).join('')}</optgroup>`+
+    (custom.length?`<optgroup label="My Venn sorts">${custom.map((a,i)=>`<option value="c${i}">${esc(a.title)}</option>`).join('')}</optgroup>`:'')+
+    (fileAct?`<optgroup label="From a file"><option value="f">${esc(fileAct.title)}</option></optgroup>`:'');
+  if(val)$('pick').value=val;
+}
+const byVal=v=>v[0]==='b'?BUILT[+v.slice(1)]:v[0]==='c'?custom[+v.slice(1)]:fileAct;
+
+/* ---------- drawing the diagram ---------- */
+function drawVenn(){
+  const n=act.circles.length,g=GEO[n];
+  document.documentElement.style.setProperty('--ar',g.w/g.h);
+  $('vennwrap').style.setProperty('--ar',g.w/g.h);
+  const hoops=g.c.map(([x,y,r],i)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${COLS[i]}" fill-opacity=".22" stroke="${COLS[i]}" stroke-width="7"/>`).join('');
+  $('venn').innerHTML=`<svg class="hoops" viewBox="0 0 ${g.w} ${g.h}" preserveAspectRatio="none" aria-hidden="true">${hoops}</svg><div class="outside">Neither</div>`+
+    act.circles.map((c,i)=>`<div class="lab${hidden?' hidden':''}" data-i="${i}" style="left:${g.lab[i][0]/g.w*100}%;top:${g.lab[i][1]/g.h*100}%" title="${hidden?'Tap to show this label':''}"><span class="sw" style="background:${COLS[i]}"></span>${c.img?`<img src="${esc(c.img)}" alt="">`:''}${c.text?`<span>${esc(c.text)}</span>`:''}</div>`).join('')+
+    '<div id="placed"></div>';
+}
+function cardHTML(c){
+  const cls=['item'];if(c.img&&!c.text)cls.push('pic');if(sel===c.id)cls.push('sel');if(c.mark)cls.push(c.mark);
+  const g=GEO[act.circles.length];
+  const st=c.at?` style="left:${c.at[0]/g.w*100}%;top:${c.at[1]/g.h*100}%"`:'';
+  return `<div class="${cls.join(' ')}" data-id="${c.id}" tabindex="0" role="button" aria-label="${esc(c.text||'picture')}"${st}>${c.img?`<img src="${esc(c.img)}" alt="" draggable="false">`:''}${c.text?`<span>${esc(c.text)}</span>`:''}</div>`;
+}
+function render(){
+  $('pileL').innerHTML=cards.filter(c=>!c.at&&c.side===0).map(cardHTML).join('');
+  $('pileR').innerHTML=cards.filter(c=>!c.at&&c.side===1).map(cardHTML).join('');
+  $('placed').innerHTML=cards.filter(c=>c.at).map(cardHTML).join('');
+  const t=sel!=null;$('venn').classList.toggle('target',t);
+  $('pileL').classList.toggle('target',t&&!!cards.find(c=>c.id===sel)?.at);$('pileR').classList.toggle('target',t&&!!cards.find(c=>c.id===sel)?.at);
+}
+function load(d){
+  act=d;$('title').textContent=d.title||'Venn Sorter';document.title=(d.title||'Venn Sorter')+' · Venn Sorter';
+  cards=shuffle(d.items.map((it,i)=>({...it,id:i,at:null,mark:null})));cards.forEach((c,i)=>c.side=i%2);sel=null;
+  $('score').textContent='';drawVenn();render();
+  $('edit').hidden=$('pick').value[0]!=='c';
+}
+
+/* ---------- placing cards ---------- */
+function vennPoint(cx,cy){ // screen point → diagram coordinates (kept inside the box)
+  const r=$('venn').getBoundingClientRect(),g=GEO[act.circles.length];
+  const x=(cx-r.left)/r.width*g.w,y=(cy-r.top)/r.height*g.h;
+  return[Math.max(40,Math.min(g.w-40,x)),Math.max(30,Math.min(g.h-30,y))];
+}
+function place(id,pt){const c=cards.find(k=>k.id===id);if(!c)return;c.at=pt;c.mark=null;sel=null;$('score').textContent='';render()}
+function unplace(id,side){const c=cards.find(k=>k.id===id);if(!c)return;c.at=null;c.side=side;c.mark=null;sel=null;$('score').textContent='';render()}
+
+let drag=null;
+document.addEventListener('pointerdown',e=>{
+  const el=e.target.closest('.item');if(!el||e.button>0||e.target.closest('dialog'))return;
+  const r=el.getBoundingClientRect();
+  drag={id:+el.dataset.id,el,sx:e.clientX,sy:e.clientY,dx:e.clientX-(r.left+r.width/2),dy:e.clientY-(r.top+r.height/2),w:r.width,h:r.height,moved:false,ghost:null,over:null};
+  el.setPointerCapture?.(e.pointerId);
+});
+document.addEventListener('pointermove',e=>{
+  if(!drag)return;
+  if(!drag.moved&&Math.hypot(e.clientX-drag.sx,e.clientY-drag.sy)<8)return;
+  if(!drag.moved){drag.moved=true;const g=drag.el.cloneNode(true);g.classList.add('ghost');g.classList.remove('sel','ok','bad');g.style.cssText=`width:${drag.w}px;height:${drag.h}px;left:0;top:0;font-size:${getComputedStyle(drag.el).fontSize}`;document.body.appendChild(g);drag.ghost=g;drag.el.style.opacity='.25'}
+  const x=e.clientX-drag.dx,y=e.clientY-drag.dy;drag.ghost.style.left=x-drag.w/2+'px';drag.ghost.style.top=y-drag.h/2+'px';
+  drag.ghost.style.display='none';const t=document.elementFromPoint(x,y)?.closest('.venn,.pile');drag.ghost.style.display='';
+  if(t!==drag.over){drag.over?.classList.remove('over');t?.classList.add('over');drag.over=t}
+});
+function endDrag(e,cancel){
+  if(!drag)return;const d=drag;drag=null;
+  d.ghost?.remove();d.el.style.opacity='';d.over?.classList.remove('over');
+  if(!d.moved){if(!cancel){sel=sel===d.id?null:d.id;render()}return}
+  if(cancel||!d.over)return;
+  if(d.over.classList.contains('venn'))place(d.id,vennPoint(e.clientX-d.dx,e.clientY-d.dy));
+  else unplace(d.id,d.over.id==='pileL'?0:1);
+}
+document.addEventListener('pointerup',e=>endDrag(e,false));
+document.addEventListener('pointercancel',e=>endDrag(e,true));
+document.addEventListener('click',e=>{
+  const lab=e.target.closest('.lab.hidden');if(lab){lab.classList.remove('hidden');lab.title='';return}
+  if(sel==null||e.target.closest('.item'))return;
+  if(e.target.closest('.venn'))place(sel,vennPoint(e.clientX,e.clientY));
+  else{const p=e.target.closest('.pile');if(p)unplace(sel,p.id==='pileL'?0:1)}
+});
+document.addEventListener('keydown',e=>{
+  if(e.target.closest&&e.target.closest('dialog'))return;
+  const el=e.target.closest?.('.item');
+  if(el&&(e.key==='Enter'||e.key===' ')){e.preventDefault();sel=sel===+el.dataset.id?null:+el.dataset.id;render();document.querySelector(`.item[data-id="${el.dataset.id}"]`)?.focus()}
+  else if(e.key==='Escape'&&sel!=null){sel=null;render()}
+});
+
+/* ---------- check, reset, solve, hide ---------- */
+$('check').onclick=()=>{
+  const n=act.circles.length;let ok=0,placed=0;
+  cards.forEach(c=>{if(!c.at){c.mark=null;return}placed++;c.mark=regionAt(n,c.at[0],c.at[1])===key(c.in)?'ok':'bad';if(c.mark==='ok')ok++});
+  const left=cards.length-placed;$('score').textContent=`${ok} of ${cards.length} correct`+(left?` · ${left} still to sort`:'');render();
+};
+$('reset').onclick=()=>load(act);
+function solvedSpots(){ // lay the cards of each region out neatly in that region, using their real sizes
+  const n=act.circles.length,g=GEO[n],r=g.c[0][2],groups={};
+  cards.forEach(c=>{const k=key(c.in);(groups[k]=groups[k]||[]).push(c);c.at=(g.anchor[k]||g.anchor['']).slice();c.mark='ok'});
+  render();
+  const vr=$('venn').getBoundingClientRect(),size={};
+  document.querySelectorAll('#placed .item').forEach(el=>{const q=el.getBoundingClientRect();size[el.dataset.id]=[q.width/vr.width*g.w,q.height/vr.height*g.h]});
+  for(const [k,list] of Object.entries(groups)){
+    const cap=k===''?g.h*.5:k.length===1?r*1.45:k.length===2?r*(n===3?.62:1.05):r*.5,gap=10;
+    let cols=1,colsOf;
+    for(cols=1;cols<=4;cols++){colsOf=Array.from({length:cols},()=>[]);list.forEach((c,i)=>colsOf[i%cols].push(c));
+      if(colsOf.every(col=>col.reduce((h,c)=>h+size[c.id][1]+gap,-gap)<=cap))break}
+    if(cols>4)cols=4;
+    const widths=colsOf.map(col=>Math.max(...col.map(c=>size[c.id][0]),0)),total=widths.reduce((a,w)=>a+w,0)+gap*(cols-1);
+    let x=k===''?24:g.anchor[k][0]-total/2;
+    colsOf.forEach((col,ci)=>{
+      const hgt=col.reduce((h,c)=>h+size[c.id][1]+gap,-gap);let y=k===''?g.h-20-hgt:g.anchor[k][1]-hgt/2;
+      col.forEach(c=>{const [w,h]=size[c.id];c.at=[x+widths[ci]/2,y+h/2];y+=h+gap});x+=widths[ci]+gap;
+    });
+    // on a small screen a big card might land outside its region: nudge it back in
+    list.forEach((c,i)=>{if(regionAt(n,c.at[0],c.at[1])===k)return;const [ax,ay]=g.anchor[k]||g.anchor[''];
+      for(let s=0;s<60;s++){const a=s*2.4+i,d=s*4,px=ax+Math.cos(a)*d,py=ay+Math.sin(a)*d;if(regionAt(n,px,py)===k){c.at=[px,py];break}}});
+  }
+}
+$('solve').onclick=()=>{solvedSpots();sel=null;$('score').textContent='Solved';render()};
+$('hide').onclick=()=>{hidden=!hidden;$('hide').setAttribute('aria-pressed',hidden);$('hide').textContent=hidden?'Show labels':'Hide labels';drawVenn();render()};
+$('pick').onchange=()=>{const v=$('pick').value;load(byVal(v));try{localStorage.setItem(KEY+'Last',v)}catch(e){}};
+$('open').onclick=()=>$('file').click();
+$('file').onchange=async e=>{
+  const f=e.target.files[0];e.target.value='';if(!f)return;
+  try{const d=JSON.parse(await f.text());if(!valid(d))throw 0;fileAct=d;fillPick('f');load(d)}catch(err){$('score').textContent='That file isn’t a Venn sort.'}
+};
+
+/* ---------- make your own ---------- */
+let draft=null,editing=-1,picFor=null;
+function shrink(file,max=320){ // pictures are made small so sorts stay quick to save and share
+  return new Promise(res=>{const u=URL.createObjectURL(file),im=new Image();
+    im.onload=()=>{const k=Math.min(1,max/Math.max(im.naturalWidth,im.naturalHeight)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(im.naturalWidth*k));c.height=Math.max(1,Math.round(im.naturalHeight*k));
+      const x=c.getContext('2d');x.drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);
+      let alpha=false;try{const d=x.getImageData(0,0,c.width,c.height).data;for(let i=3;i<d.length;i+=16)if(d[i]<250){alpha=true;break}}catch(e){}
+      res(alpha?c.toDataURL('image/png'):c.toDataURL('image/jpeg',.85))};
+    im.onerror=()=>{URL.revokeObjectURL(u);res(null)};im.src=u});
+}
+async function toData(src){ // ready-made pictures are copied into the sort so a saved file works anywhere
+  if(!src||src.startsWith('data:'))return src;
+  try{const b=await (await fetch(src)).blob();return await new Promise(r=>{const fr=new FileReader();fr.onload=()=>r(fr.result);fr.readAsDataURL(b)})}catch(e){return src}
+}
+const picBtn=(img,what)=>`<button type="button" class="pic" data-pic="${what}" title="Add or change the picture">${img?`<img src="${esc(img)}" alt="">`:'+ picture'}</button>`;
+function drawDraft(){
+  const n=draft.circles.length;
+  $('mCount').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.n===n));
+  $('mCircles').innerHTML=draft.circles.map((c,i)=>`<div class="row" style="grid-template-columns:auto auto minmax(0,1fr) auto"><span style="width:22px;height:22px;border-radius:50%;background:${COLS[i]};border:2px solid #141414"></span>${picBtn(c.img,'c'+i)}<input type="text" data-ct="${i}" value="${esc(c.text||'')}" placeholder="Circle ${i+1} label, e.g. ${['Even numbers','Bigger than 10','Has a tail'][i]}" aria-label="Circle ${i+1} label">${c.img?`<button type="button" class="x" data-nopic="c${i}" title="Remove the picture" aria-label="Remove the picture">×</button>`:'<span></span>'}</div>`).join('');
+  $('mItems').innerHTML=draft.items.map((it,j)=>`<div class="row">${picBtn(it.img,'i'+j)}<input type="text" data-it="${j}" value="${esc(it.text||'')}" placeholder="Words (optional with a picture)" aria-label="Card ${j+1} words"><div class="ticks">${draft.circles.map((c,i)=>`<label><input type="checkbox" data-tick="${j}:${i}"${it.in.includes(i)?' checked':''}><span style="width:12px;height:12px;border-radius:50%;background:${COLS[i]};border:1.5px solid #141414;display:inline-block"></span>${esc((c.text||'Circle '+(i+1)).slice(0,14))}</label>`).join('')}</div><button type="button" class="x" data-del="${j}" title="Remove this card" aria-label="Remove card ${j+1}">×</button></div>`).join('')||'<p class="help">No cards yet.</p>';
+}
+function readDraft(){
+  $('mCircles').querySelectorAll('[data-ct]').forEach(i=>draft.circles[+i.dataset.ct].text=i.value.trim());
+  $('mItems').querySelectorAll('[data-it]').forEach(i=>draft.items[+i.dataset.it].text=i.value.trim());
+  draft.title=$('mTitle').value.trim();
+}
+function openEditor(d,idx){
+  editing=idx;draft=JSON.parse(JSON.stringify(d||{title:'',circles:[{text:''},{text:''}],items:[{text:'',in:[]},{text:'',in:[]},{text:'',in:[]}]}));
+  $('mTitle').value=draft.title||'';$('mDel').hidden=idx<0;$('mErr').textContent='';$('mList').value='';
+  $('dTitle').textContent=idx>=0?'Edit your Venn sort':'Make your own Venn sort';
+  drawDraft();$('dlg').showModal();
+}
+$('make').onclick=()=>openEditor(null,-1);
+$('edit').onclick=()=>{const v=$('pick').value;if(v[0]==='c')openEditor(custom[+v.slice(1)],+v.slice(1))};
+$('mCount').onclick=e=>{const b=e.target.closest('[data-n]');if(!b)return;readDraft();const n=+b.dataset.n;
+  while(draft.circles.length<n)draft.circles.push({text:''});draft.circles.length=n;draft.items.forEach(it=>it.in=it.in.filter(i=>i<n));drawDraft()};
+$('mAdd').onclick=()=>{readDraft();draft.items.push({text:'',in:[]});drawDraft();$('mItems').querySelector('.row:last-child input[type=text]')?.focus()};
+$('mListAdd').onclick=()=>{readDraft();const words=$('mList').value.split(/[\n,]/).map(s=>s.trim()).filter(Boolean);
+  draft.items=draft.items.filter(it=>it.text||it.img);words.forEach(w=>draft.items.push({text:w,in:[]}));$('mList').value='';drawDraft()};
+$('mAddPics').onclick=()=>$('mPicsFile').click();
+$('mPicsFile').onchange=async e=>{const fs=[...e.target.files];e.target.value='';if(!fs.length)return;readDraft();draft.items=draft.items.filter(it=>it.text||it.img);
+  for(const f of fs){const img=await shrink(f);if(img)draft.items.push({img,text:'',in:[]})}drawDraft()};
+$('dlg').addEventListener('click',e=>{
+  const p=e.target.closest('[data-pic]');if(p){readDraft();picFor=p.dataset.pic;$('mPicFile').click();return}
+  const np=e.target.closest('[data-nopic]');if(np){readDraft();const w=np.dataset.nopic;delete draft.circles[+w.slice(1)].img;drawDraft();return}
+  const d=e.target.closest('[data-del]');if(d){readDraft();draft.items.splice(+d.dataset.del,1);drawDraft();return}
+});
+$('dlg').addEventListener('change',e=>{const t=e.target.closest('[data-tick]');if(!t)return;const [j,i]=t.dataset.tick.split(':').map(Number),inn=draft.items[j].in;
+  if(t.checked){if(!inn.includes(i))inn.push(i)}else draft.items[j].in=inn.filter(v=>v!==i)});
+$('mPicFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f||!picFor)return;const img=await shrink(f);if(!img)return;
+  const w=picFor;picFor=null;(w[0]==='c'?draft.circles:draft.items)[+w.slice(1)].img=img;drawDraft()};
+function finished(){
+  readDraft();
+  const d={title:draft.title||'My Venn sort',circles:draft.circles.map(c=>{const o={};if(c.text)o.text=c.text;if(c.img)o.img=c.img;return o}),
+    items:draft.items.filter(it=>it.text||it.img).map(it=>{const o={in:[...it.in].sort()};if(it.text)o.text=it.text;if(it.img)o.img=it.img;return o})};
+  if(d.circles.some(c=>!c.text&&!c.img))return{err:'Give every circle a label or a picture.'};
+  if(d.items.length<2)return{err:'Add at least two cards.'};
+  if(d.items.length>40)return{err:'Use 40 cards or fewer so they all fit.'};
+  return d;
+}
+$('form').addEventListener('submit',async e=>{
+  if(e.submitter&&e.submitter.value==='cancel')return;
+  const d=finished();if(d.err){e.preventDefault();$('mErr').textContent=d.err;return}
+  if(editing>=0)custom[editing]=d;else{custom.push(d);editing=custom.length-1}
+  if(!store.set(custom))$('score').textContent='Too many pictures to keep on this computer. Use Save as file to keep this sort.';
+  fillPick('c'+editing);try{localStorage.setItem(KEY+'Last','c'+editing)}catch(err){}load(d);
+});
+$('mDel').onclick=()=>{if(editing<0)return;custom.splice(editing,1);store.set(custom);$('dlg').close();fillPick('b0');load(BUILT[0])};
+$('mSave').onclick=async()=>{
+  const d=finished();if(d.err){$('mErr').textContent=d.err;return}
+  for(const c of d.circles)c.img=c.img&&await toData(c.img);for(const it of d.items)it.img=it.img&&await toData(it.img);
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(d)],{type:'application/json'}));
+  a.download=(d.title.replace(/[^\w\- ]+/g,'').trim().replace(/\s+/g,'-').toLowerCase()||'venn-sort')+'.json';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000);
+};
+
+fillPick();
+let start='b0';try{const l=localStorage.getItem(KEY+'Last');if(l&&byVal(l))start=l}catch(e){}
+$('pick').value=start;load(byVal(start));
+}
+</script>
+</body>
+</html>
