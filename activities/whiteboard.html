@@ -1067,6 +1067,8 @@ $('colours').onclick=e=>{const b=e.target.closest('[data-c]');if(!b)return;ui.co
   if(ui.tool==='mv'&&sel.size){replaceSel(s=>s.t==='st'&&s.k!=='ctr'?s:Object.assign({},s,{c:ui.colour}));updateBar();saveUi();return}
   if(ui.tool==='er'||ui.tool==='mv'){unselect();ui.tool='pen'}updateBar();saveUi()};
 $('sizes').onclick=e=>{const b=e.target.closest('[data-s]');if(!b)return;ui.size=+b.dataset.s;if(ed){ed.fs=TXT_SIZES[ui.size];styleEditor();ta.focus();updateBar();saveUi();return}if(ui.tool==='mv'){unselect();ui.tool='pen'}updateBar();saveUi()};
+// the Move tool uses its own drawn cursor (black arrows with a white edge): some computers draw the built-in hand cursor all white
+const MOVE_CURSOR=`url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'><path d='M16 2l5 6h-3v6h6v-3l6 5-6 5v-3h-6v6h3l-5 6-5-6h3v-6H8v3l-6-5 6-5v3h6V8h-3z' fill='%23141414' stroke='%23fff' stroke-width='2' stroke-linejoin='round' paint-order='stroke'/></svg>") 16 16, move`;
 function updateBar(){
   document.querySelectorAll('[data-tool]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.tool===ui.tool));
   document.querySelectorAll('[data-c]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.c===ui.colour));
@@ -1074,7 +1076,7 @@ function updateBar(){
   $('undo').disabled=!undoS.length;$('redo').disabled=!redoS.length;$('clear').disabled=!page().items.length;
   $('pgNo').textContent=(book.cur+1)+' / '+book.pages.length;
   $('prev').disabled=book.cur===0;$('next').disabled=book.cur===book.pages.length-1;
-  cLive.style.cursor=ui.tool==='er'?'cell':ui.tool==='mv'?'grab':ui.tool==='tx'?'text':ui.tool==='fl'?'copy':'crosshair';
+  cLive.style.cursor=ui.tool==='er'?'cell':ui.tool==='mv'?MOVE_CURSOR:ui.tool==='tx'?'text':ui.tool==='fl'?'copy':'crosshair';
 }
 
 /* ---------- background chooser ---------- */
